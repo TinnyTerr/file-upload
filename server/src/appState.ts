@@ -3,18 +3,18 @@ import { ClusterEventWriter } from "./cluster/eventStore.ts";
 import { HaltRegistry } from "./cluster/halt.ts";
 import type { Settings } from "./config.ts";
 import type { Db } from "./db/types.ts";
-import { LockoutPolicy } from "./security/lockout.ts";
 import {
-	LoginChallengeRegistry,
-	WsTokenRateLimiter,
-} from "./security/loginChallenges.ts";
-import { SecondFactorTicketRegistry } from "./security/secondFactorTickets.ts";
+	type BetterAuthInstance,
+	createBetterAuth,
+} from "./security/betterAuth.ts";
+import { LockoutPolicy } from "./security/lockout.ts";
 import { SessionManager } from "./security/sessions.ts";
 
 export interface AppState {
 	settings: Settings;
 	db: Db;
 	sessionManager: SessionManager;
+	betterAuth: BetterAuthInstance;
 	lockout: LockoutPolicy;
 	/** Mutable copy of the cluster token -- distinct from settings.clusterToken
 	 * because POST /cluster/token/rotate must update it in-place for the
@@ -23,9 +23,6 @@ export interface AppState {
 	eventBus: EventBus;
 	eventWriter: ClusterEventWriter;
 	haltRegistry: HaltRegistry;
-	loginChallenges: LoginChallengeRegistry;
-	secondFactorTickets: SecondFactorTicketRegistry;
-	wsTokenRateLimiter: WsTokenRateLimiter;
 }
 
 export function createAppState(settings: Settings, db: Db): AppState {
@@ -43,7 +40,7 @@ export function createAppState(settings: Settings, db: Db): AppState {
 			{ $nodeId: settings.nodeId },
 		)?.max_seq ?? 0,
 	);
-	return {
+	const state = {
 		settings,
 		db,
 		sessionManager: new SessionManager(settings.secretKey, secure),
@@ -52,8 +49,7 @@ export function createAppState(settings: Settings, db: Db): AppState {
 		eventBus,
 		eventWriter,
 		haltRegistry: new HaltRegistry(),
-		loginChallenges: new LoginChallengeRegistry(),
-		secondFactorTickets: new SecondFactorTicketRegistry(),
-		wsTokenRateLimiter: new WsTokenRateLimiter(),
-	};
+	} as AppState;
+	state.betterAuth = createBetterAuth(state);
+	return state;
 }

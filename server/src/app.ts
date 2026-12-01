@@ -26,6 +26,7 @@ import {
 import { docsRouter } from "./routes/docs.ts";
 import { dropboxRouter } from "./routes/dropbox.ts";
 import { adminFilesRouter, filesRouter, linksRouter } from "./routes/files.ts";
+import { adminInvitesRouter, invitesRouter } from "./routes/invites.ts";
 import { adminKeysRouter, keysRouter } from "./routes/keys.ts";
 import { linkStatsRouter } from "./routes/linkStats.ts";
 import { mediaRouter } from "./routes/media.ts";
@@ -58,10 +59,12 @@ export function createApp(state: AppState): Express {
 	// at MAX_TORRENT_FILE_BYTES (2 MiB) -- this limit must stay comfortably above
 	// that (2 MiB * 4/3 =~ 2.67 MiB) or valid uploads get rejected before the
 	// route's own size check ever runs.
-	// Before the JSON parser: envelopes are raw text and parsed by the route.
+	// Before the JSON parser: envelopes are raw text and parsed by the route, and
+	// Better Auth's toNodeHandler reads raw request streams on /api/auth/*.
 	app.use("/api/sentry-tunnel", sentryTunnelRouter());
-	app.use(express.json({ limit: "8mb" }));
 	app.use(cookieParser());
+	app.use("/api/auth", authRouter(state));
+	app.use(express.json({ limit: "8mb" }));
 
 	app.get("/api/health", (_req, res) => {
 		res.json({ status: "ok" });
@@ -70,7 +73,8 @@ export function createApp(state: AppState): Express {
 	// Every JSON/data-returning endpoint lives under /api/* so it can never
 	// collide with an SPA client-side route (e.g. /files, /admin, /cluster are
 	// both page routes and route prefixes here) -- see spaRoutes below.
-	app.use("/api/auth", authRouter(state));
+	app.use("/api/invites", invitesRouter(state));
+	app.use("/api/admin/invites", adminInvitesRouter(state));
 	app.use("/api/account", accountRouter(state));
 	app.use("/api/account/mfa", mfaRouter(state));
 	// Session-authenticated OAuth management first, then the client-facing

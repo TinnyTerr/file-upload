@@ -109,6 +109,7 @@ export function requireActiveUser(state: AppState): RequestHandler {
 			}
 			req.sessionRow = row;
 		}
+		res.setHeader("X-CSRF-Token", req.sessionRow.csrf_token);
 		const user = state.db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 			$id: req.sessionRow.user_id,
 		});

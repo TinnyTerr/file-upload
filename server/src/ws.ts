@@ -142,7 +142,6 @@ function safeTokenEqual(presented: string, expected: string): boolean {
 export function setupWebSockets(server: HttpServer, state: AppState): void {
 	const userWss = new WebSocketServer({ noServer: true });
 	const firehoseWss = new WebSocketServer({ noServer: true });
-	const authWss = new WebSocketServer({ noServer: true });
 	const activityWss = new WebSocketServer({ noServer: true });
 
 	server.on("upgrade", (req: IncomingMessage, socket, head) => {
@@ -150,12 +149,9 @@ export function setupWebSockets(server: HttpServer, state: AppState): void {
 		const path = url.pathname;
 		const ip = peerIp(state, req);
 
-		// The cookie-authenticated sockets take the same cross-site stance as
-		// the cookie itself (SameSite=strict): a browser handshake from another
-		// origin is refused outright rather than relying on the cookie being
-		// withheld. Non-browser clients send no Origin and are unaffected; the
-		// cluster firehose is token-authenticated and exempt.
-		if (path === "/api/ws/events" || path === "/api/auth") {
+		// Cookie-authenticated sockets reject cross-origin browser handshakes
+		// outright rather than relying on SameSite cookie withholding.
+		if (path === "/api/ws/events") {
 			const origin = req.headers.origin;
 			if (origin && !sameHost(origin, req.headers.host)) {
 				rejectUpgrade(
@@ -281,34 +277,10 @@ export function setupWebSockets(server: HttpServer, state: AppState): void {
 			return;
 		}
 
-		if (path === "/api/auth") {
-			const connId = url.searchParams.get("conn_id") ?? "";
-			const entry = state.loginChallenges.get(connId);
-			if (!entry) {
-				rejectUpgrade(
-					socket,
-					path,
-					ip,
-					connId ? "unknown or expired conn_id" : "no conn_id",
-				);
-				return;
-			}
-			authWss.handleUpgrade(req, socket, head, (ws) => {
-				// conn_id is a transport correlation id, not a credential, so it
-				// is safe in the log -- and it is the only handle a pre-login
-				// socket has.
-				logConnection(ws, path, `conn_id=${connId} ip=${ip}`);
-				state.loginChallenges.attach(connId, ws);
-				ws.send(JSON.stringify({ type: "ready", state: entry.state }));
-				ws.on("close", () => state.loginChallenges.detach(connId));
-			});
-			return;
-		}
-
 		rejectUpgrade(socket, path, ip, "no websocket route at this path");
 	});
 
 	log.info(
-		"websocket routes attached: /api/ws/events, /api/ws/cluster-activity, /api/admin/cluster/firehose, /api/auth",
+		"websocket routes attached: /api/ws/events, /api/ws/cluster-activity, /api/admin/cluster/firehose",
 	);
 }
