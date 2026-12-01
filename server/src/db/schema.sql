@@ -9,15 +9,27 @@ CREATE TABLE IF NOT EXISTS users (
   -- boot backfill has run over a database created before this column existed.
   uid TEXT,
   username TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  display_username TEXT,
+  name TEXT NOT NULL DEFAULT '',
+  -- Optional real email or Better Auth synthetic placeholder (when
+  -- `email_is_synthetic = 1`). Real emails come either from optional manual
+  -- entry or from an OAuth provider (Discord).
+  email TEXT,
+  email_verified INTEGER NOT NULL DEFAULT 0,
+  email_is_synthetic INTEGER NOT NULL DEFAULT 0,
+  image TEXT,
+  password_hash TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL DEFAULT 'user',
   must_change_credentials INTEGER NOT NULL DEFAULT 0,
   avatar_data BLOB,
   avatar_content_type TEXT,
   mfa_required INTEGER NOT NULL DEFAULT 0,
+  two_factor_enabled INTEGER NOT NULL DEFAULT 0,
   webauthn_user_handle TEXT,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT ''
 );
+CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email);
 
 CREATE TABLE IF NOT EXISTS permissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -639,3 +651,99 @@ CREATE TABLE IF NOT EXISTS link_hits (
 );
 CREATE INDEX IF NOT EXISTS ix_link_hits_link ON link_hits(link_kind, link_id, created_at);
 CREATE INDEX IF NOT EXISTS ix_link_hits_created_at ON link_hits(created_at);
+
+-- Better Auth node-local tables (sessions, credential/OAuth accounts, OAuth
+-- state/PKCE verifications, TOTP 2FA, WebAuthn passkeys). Like legacy
+-- `sessions`, logins and node-local OAuth links are never replicated.
+CREATE TABLE IF NOT EXISTS auth_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  csrf_token TEXT NOT NULL DEFAULT '',
+  expires_at TEXT NOT NULL,
+  ip_address TEXT,
+  user_agent TEXT,
+  country_code TEXT,
+  last_seen_at TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auth_sessions_user_id ON auth_sessions(user_id);
+CREATE INDEX IF NOT EXISTS ix_auth_sessions_token ON auth_sessions(token);
+CREATE INDEX IF NOT EXISTS ix_auth_sessions_expires_at ON auth_sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  account_id TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  access_token TEXT,
+  refresh_token TEXT,
+  id_token TEXT,
+  access_token_expires_at TEXT,
+  refresh_token_expires_at TEXT,
+  scope TEXT,
+  password TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auth_accounts_user_id ON auth_accounts(user_id);
+CREATE INDEX IF NOT EXISTS ix_auth_accounts_provider ON auth_accounts(provider_id, account_id);
+
+CREATE TABLE IF NOT EXISTS auth_verifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  identifier TEXT NOT NULL,
+  value TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ix_auth_verifications_identifier ON auth_verifications(identifier);
+CREATE INDEX IF NOT EXISTS ix_auth_verifications_expires_at ON auth_verifications(expires_at);
+
+CREATE TABLE IF NOT EXISTS auth_two_factor (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  secret TEXT NOT NULL,
+  backup_codes TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  verified INTEGER DEFAULT 1,
+  failed_verification_count INTEGER DEFAULT 0,
+  locked_until TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_auth_two_factor_user_id ON auth_two_factor(user_id);
+
+CREATE TABLE IF NOT EXISTS auth_passkeys (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT,
+  public_key TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  credential_id TEXT NOT NULL,
+  counter INTEGER NOT NULL,
+  device_type TEXT NOT NULL,
+  backed_up INTEGER NOT NULL,
+  transports TEXT,
+  created_at TEXT,
+  aaguid TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_auth_passkeys_user_id ON auth_passkeys(user_id);
+CREATE INDEX IF NOT EXISTS ix_auth_passkeys_credential_id ON auth_passkeys(credential_id);
+
+-- Admin-provisioned invite codes, validated completely outwith Better Auth
+-- before any account creation (username/password or Discord OAuth) may proceed.
+CREATE TABLE IF NOT EXISTS invite_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code_hash TEXT NOT NULL UNIQUE,
+  code_sealed TEXT NOT NULL,
+  label TEXT,
+  role TEXT NOT NULL DEFAULT 'user',
+  can_upload INTEGER NOT NULL DEFAULT 1,
+  quota_bytes INTEGER,
+  max_uses INTEGER,
+  use_count INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  expires_at TEXT,
+  created_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  last_used_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_invite_codes_code_hash ON invite_codes(code_hash);

@@ -8,14 +8,62 @@ export interface UserRow {
 	 * predates the boot backfill. */
 	uid: string | null;
 	username: string;
+	display_username: string | null;
+	name: string;
+	email: string | null;
+	email_verified: number;
+	/** 1 when `email` is an internal Better Auth placeholder rather than a real
+	 * address inputted by the user/admin or derived from an OAuth provider. */
+	email_is_synthetic: number;
+	image: string | null;
 	password_hash: string;
 	role: string;
 	must_change_credentials: number;
 	avatar_data: Uint8Array | null;
 	avatar_content_type: string | null;
 	mfa_required: number;
+	two_factor_enabled: number;
 	webauthn_user_handle: string | null;
 	created_at: string;
+	updated_at: string;
+}
+
+export interface InviteCodeRow {
+	id: number;
+	code_hash: string;
+	code_sealed: string;
+	label: string | null;
+	role: string;
+	can_upload: number;
+	quota_bytes: number | null;
+	max_uses: number | null;
+	use_count: number;
+	active: number;
+	expires_at: string | null;
+	created_by_id: number | null;
+	created_at: string;
+	last_used_at: string | null;
+}
+
+export const SYNTHETIC_EMAIL_DOMAIN = "no-email.fileupload.local";
+
+export function syntheticEmailFor(key: string | number): string {
+	return `noemail+${String(key).toLowerCase()}@${SYNTHETIC_EMAIL_DOMAIN}`;
+}
+
+export function isSyntheticEmail(email: string | null | undefined): boolean {
+	if (!email) return true;
+	return email.toLowerCase().endsWith(`@${SYNTHETIC_EMAIL_DOMAIN}`);
+}
+
+/** The user-visible email: null when unset or backed by a synthetic placeholder. */
+export function publicUserEmail(
+	user: Pick<UserRow, "email" | "email_is_synthetic">,
+): string | null {
+	if (!user.email || user.email_is_synthetic || isSyntheticEmail(user.email)) {
+		return null;
+	}
+	return user.email;
 }
 
 export interface CredentialRow {

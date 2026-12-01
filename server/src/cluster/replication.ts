@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { AppState } from "../appState.ts";
 import type { ClusterNodeRow } from "../db/rows.ts";
+import { syncBetterAuthUser } from "../db/sqlite.ts";
 import type { Db, Row, SqlParams } from "../db/types.ts";
 import { getLogger } from "../logging.ts";
 import { adoptEpochIfHigher, getSelfState, resolveMaster } from "./election.ts";
@@ -30,14 +31,22 @@ const TABLE_COLUMNS: Record<ReplicatedTable, string[]> = {
 		"id",
 		"uid",
 		"username",
+		"display_username",
+		"name",
+		"email",
+		"email_verified",
+		"email_is_synthetic",
+		"image",
 		"password_hash",
 		"role",
 		"must_change_credentials",
 		"avatar_data",
 		"avatar_content_type",
 		"mfa_required",
+		"two_factor_enabled",
 		"webauthn_user_handle",
 		"created_at",
+		"updated_at",
 	],
 	permissions: [
 		"id",
@@ -191,6 +200,8 @@ const VOLATILE = new Set([
 	// answers wrongly. Moot once §5.7's change log replaces this file: there
 	// uid IS the identity and there is no fingerprint.
 	"uid",
+	"updated_at",
+	"two_factor_enabled",
 ]);
 
 const log = getLogger("app.cluster.replication");
@@ -267,7 +278,15 @@ function applyRow(db: Db, row: SerializedRow): boolean {
 	const cols = TABLE_COLUMNS[row.table];
 	const data = row.data ?? {};
 	const params: Record<string, unknown> = {};
-	for (const col of cols) params[`$${col}`] = decodeValue(data[col]);
+	for (const col of cols) params[`$${col}`] = decodeValue(data[col]) ?? null;
+	if (row.table === "users") {
+		params.$name ??= String(params.$username ?? "");
+		params.$email_verified ??= 0;
+		params.$email_is_synthetic ??= params.$email ? 0 : 1;
+		params.$password_hash ??= "";
+		params.$two_factor_enabled ??= 0;
+		params.$updated_at ??= String(params.$created_at ?? "");
+	}
 	const colList = cols.join(", ");
 	const placeholders = cols.map((c) => `$${c}`).join(", ");
 	const updateList = cols
@@ -279,6 +298,9 @@ function applyRow(db: Db, row: SerializedRow): boolean {
      ON CONFLICT(id) DO UPDATE SET ${updateList}`,
 		params as SqlParams,
 	);
+	if (row.table === "users" && typeof params.$id === "number") {
+		syncBetterAuthUser(db, params.$id);
+	}
 	return true;
 }
 
