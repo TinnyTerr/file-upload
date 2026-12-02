@@ -1,279 +1,146 @@
-import { randomBytes } from "node:crypto";
-import { type Request, type Response, Router } from "express";
-import { authenticator } from "otplib";
+import { Router } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
-import { getMasterKey } from "../config.ts";
-import { sealSecret } from "../crypto/secretEncrypt.ts";
-import type { UserRow } from "../db/rows.ts";
+import { nowIso, type UserRow } from "../db/rows.ts";
 import { asyncHandler } from "../middleware/asyncHandler.ts";
 import { clientIp, requireSession } from "../middleware/auth.ts";
 import { present } from "../present.ts";
-import * as credentials from "../security/credentials.ts";
-import { requireCsrf } from "../security/csrf.ts";
-import { verifyPassword } from "../security/passwords.ts";
 import {
-	buildRegistrationOptions,
-	resolveRpContext,
-	takeRegistrationChallenge,
-	verifyRegistration,
-} from "../security/webauthn.ts";
+	isDiscordEnabled,
+	PASSKEY_REAUTH_PREFIX,
+	PASSKEY_REAUTH_TTL_MS,
+} from "../security/betterAuth.ts";
+import { requireCsrf } from "../security/csrf.ts";
+import { userHasPassword, verifyUserPassword } from "./auth.ts";
 
-function ensureWebauthnUserHandle(
-	db: import("../db/types.ts").Db,
-	user: UserRow,
-): string {
-	if (user.webauthn_user_handle) return user.webauthn_user_handle;
-	const handle = randomBytes(32).toString("base64url");
-	db.run("UPDATE users SET webauthn_user_handle = $handle WHERE id = $id", {
-		$handle: handle,
-		$id: user.id,
-	});
-	return handle;
+interface PasskeyRow {
+	id: number;
+	name: string | null;
+	created_at: string | null;
 }
 
-/** TOTP + WebAuthn enrollment, mounted at /api/account/mfa. */
+interface TwoFactorRow {
+	id: number;
+	verified: number | null;
+}
+
+interface ConnectedAccountRow {
+	id: number;
+	provider_id: string;
+	account_id: string;
+	created_at: string;
+}
+
+/**
+ * MFA & connected OAuth overview + password-reauthenticated factor removal,
+ * mounted at `/api/account/mfa`.
+ *
+ * Factor enrollment and login verification run through Better Auth's `twoFactor`
+ * (`/api/auth/two-factor/*`) and `passkey` (`/api/auth/passkey/*`) plugins.
+ */
 export function mfaRouter(state: AppState): Router {
 	const router = Router();
 	const { db } = state;
 
 	router.get("/", requireSession(state), (req, res) => {
 		const userId = present(req.sessionRow).user_id;
-		const rows = credentials.listForUser(db, userId);
+		const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
+			$id: userId,
+		});
+		const totpRows = db.all<TwoFactorRow>(
+			"SELECT id, verified FROM auth_two_factor WHERE user_id = $id AND verified = 1",
+			{ $id: userId },
+		);
+		const passkeyRows = db.all<PasskeyRow>(
+			"SELECT id, name, created_at FROM auth_passkeys WHERE user_id = $id ORDER BY id ASC",
+			{ $id: userId },
+		);
+		const connected = db.all<ConnectedAccountRow>(
+			"SELECT id, provider_id, account_id, created_at FROM auth_accounts WHERE user_id = $id AND provider_id != 'credential' ORDER BY created_at ASC",
+			{ $id: userId },
+		);
+
+		const credentials = [
+			...totpRows.map((t) => ({
+				id: `totp:${t.id}`,
+				kind: "totp" as const,
+				label: "Authenticator app",
+				created_at: user?.updated_at || user?.created_at || nowIso(),
+				updated_at: null,
+			})),
+			...passkeyRows.map((p) => ({
+				id: `passkey:${p.id}`,
+				raw_id: String(p.id),
+				kind: "webauthn" as const,
+				label: p.name ?? "Passkey",
+				created_at: p.created_at ?? user?.created_at ?? nowIso(),
+				updated_at: null,
+			})),
+		];
+
 		res.json({
-			credentials: rows.map((c) => ({
-				id: c.id,
-				kind: c.kind,
-				label: c.label,
+			credentials,
+			has_password: userHasPassword(state, userId),
+			discord_enabled: isDiscordEnabled(state),
+			connected_accounts: connected.map((c) => ({
+				id: String(c.id),
+				provider_id: c.provider_id,
+				account_id: c.account_id,
 				created_at: c.created_at,
-				updated_at: c.updated_at,
 			})),
 		});
 	});
 
-	/**
-	 * Enrolling a factor is the mirror image of removing one and takes the
-	 * same gate: the current password. Without it a stolen session cookie
-	 * could add a passkey that survives the victim changing their password
-	 * -- durable takeover from a transient compromise. Wrong answers feed the
-	 * account's lockout counter so this can't be used to guess the password.
-	 */
-	async function reauthenticated(
-		req: Request,
-		res: Response,
-	): Promise<UserRow | null> {
-		const { current_password: currentPassword } = req.body ?? {};
-		const user = present(
-			db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
-				$id: present(req.sessionRow).user_id,
-			}),
-		);
-		const ip = clientIp(state, req);
-		if (!state.lockout.checkLoginAllowed(db, user.username, ip)) {
-			res.status(429).json({ detail: "too many attempts, try again later" });
-			return null;
-		}
-		if (
-			typeof currentPassword !== "string" ||
-			!(await verifyPassword(currentPassword, user.password_hash))
-		) {
-			state.lockout.recordFailure(db, user.username, "username");
-			res.status(401).json({ detail: "invalid credentials" });
-			return null;
-		}
-		return user;
-	}
-
-	const pendingTotpSetups = new Map<
-		string,
-		{ secret: string; expiresAt: number }
-	>();
-	const TOTP_SETUP_TTL_MS = 10 * 60 * 1000;
-
+	/** Re-authentication check before enrolling a passkey on a password-bearing
+	 * account, so a stolen session cookie cannot silently register a persistent
+	 * passkey without proving the current password. */
 	router.post(
-		"/totp/setup",
+		"/reauth",
 		requireSession(state),
 		requireCsrf,
 		asyncHandler(async (req, res) => {
-			const user = await reauthenticated(req, res);
-			if (!user) return;
-			const secret = authenticator.generateSecret();
-			const now = Date.now();
-			for (const [k, v] of pendingTotpSetups) {
-				if (v.expiresAt <= now) pendingTotpSetups.delete(k);
-			}
-			pendingTotpSetups.set(present(req.sessionRow).id, {
-				secret,
-				expiresAt: now + TOTP_SETUP_TTL_MS,
-			});
-			const otpauthUrl = authenticator.keyuri(
-				user.username,
-				"FileUpload",
-				secret,
+			const sessionRow = present(req.sessionRow);
+			const userId = sessionRow.user_id;
+			const user = present(
+				db.get<UserRow>("SELECT * FROM users WHERE id = $id", { $id: userId }),
 			);
-			res.json({ secret, otpauth_url: otpauthUrl });
-		}),
-	);
-
-	router.post(
-		"/totp/confirm",
-		requireSession(state),
-		requireCsrf,
-		(req, res) => {
-			const { secret, code, label } = req.body ?? {};
-			if (typeof secret !== "string" || typeof code !== "string") {
-				res.status(422).json({ detail: "secret and code required" });
-				return;
-			}
-			const sid = present(req.sessionRow).id;
-			const pendingSetup = pendingTotpSetups.get(sid);
-			if (
-				!pendingSetup ||
-				pendingSetup.expiresAt <= Date.now() ||
-				pendingSetup.secret !== secret
-			) {
-				res
-					.status(400)
-					.json({ detail: "totp setup not initiated or expired, start again" });
-				return;
-			}
-			const sessionKey = `mfa-setup:${sid}`;
-			if (!state.lockout.checkLoginAllowed(db, sessionKey, sessionKey)) {
+			const ip = clientIp(state, req);
+			if (!state.lockout.checkLoginAllowed(db, user.username, ip)) {
 				res.status(429).json({ detail: "too many attempts, try again later" });
 				return;
 			}
-			if (!authenticator.verify({ token: code, secret })) {
-				state.lockout.recordFailure(db, sessionKey, "username");
-				res.status(401).json({ detail: "invalid code" });
-				return;
+			if (userHasPassword(state, userId)) {
+				const { current_password: currentPassword } = req.body ?? {};
+				if (
+					typeof currentPassword !== "string" ||
+					!(await verifyUserPassword(state, userId, currentPassword))
+				) {
+					state.lockout.recordFailure(db, user.username, "username");
+					res.status(401).json({ detail: "invalid credentials" });
+					return;
+				}
 			}
-			pendingTotpSetups.delete(sid);
-			state.lockout.resetSuccess(db, sessionKey);
-			const userId = present(req.sessionRow).user_id;
-			const encrypted = sealSecret(
-				getMasterKey(state.settings),
-				Buffer.from(secret),
-			);
-			const id = credentials.createTotp(
-				db,
-				userId,
-				encrypted,
-				typeof label === "string" && label ? label : "Authenticator app",
-			);
-			// The confirmation code was just spent; it must not also be the first
-			// login code.
-			credentials.markTotpUsed(db, id, credentials.totpStep());
-			const enrolledUser = db.get<UserRow>(
-				"SELECT * FROM users WHERE id = $id",
-				{ $id: userId },
-			);
-			recordAudit(db, {
-				actor: enrolledUser?.username ?? String(userId),
-				action: "mfa.totp_enrolled",
-				target: `credential:${id}`,
-				ip: clientIp(state, req),
-			});
-			res.json({ status: "enrolled", id });
-		},
-	);
-
-	router.post(
-		"/webauthn/register/start",
-		requireSession(state),
-		requireCsrf,
-		asyncHandler(async (req, res) => {
-			const user = await reauthenticated(req, res);
-			if (!user) return;
-			let rpContext: { rpID: string; origin: string };
-			try {
-				rpContext = resolveRpContext(state.settings, req);
-			} catch (err) {
-				res.status(400).json({
-					detail: err instanceof Error ? err.message : "invalid origin",
+			const identifier = `${PASSKEY_REAUTH_PREFIX}${sessionRow.token}`;
+			const now = nowIso();
+			const expiresAt = new Date(
+				Date.now() + PASSKEY_REAUTH_TTL_MS,
+			).toISOString();
+			db.transaction(() => {
+				db.run("DELETE FROM auth_verifications WHERE identifier = $id", {
+					$id: identifier,
 				});
-				return;
-			}
-			const userHandle = ensureWebauthnUserHandle(db, user);
-			const existing = credentials
-				.listForUser(db, user.id)
-				.filter((c) => c.kind === "webauthn" && c.webauthn_id);
-			const options = await buildRegistrationOptions(
-				rpContext,
-				present(req.sessionRow).id,
-				userHandle,
-				user.username,
-				existing.map((c) => present(c.webauthn_id)),
-			);
-			res.json({ options });
-		}),
-	);
-
-	router.post(
-		"/webauthn/register/finish",
-		requireSession(state),
-		requireCsrf,
-		asyncHandler(async (req, res) => {
-			const { response, label } = req.body ?? {};
-			if (!response || typeof response !== "object") {
-				res.status(422).json({ detail: "response required" });
-				return;
-			}
-			let rpContext: { rpID: string; origin: string };
-			try {
-				rpContext = resolveRpContext(state.settings, req);
-			} catch (err) {
-				res.status(400).json({
-					detail: err instanceof Error ? err.message : "invalid origin",
-				});
-				return;
-			}
-			const expectedChallenge = takeRegistrationChallenge(
-				present(req.sessionRow).id,
-			);
-			if (!expectedChallenge) {
-				res
-					.status(400)
-					.json({ detail: "registration ceremony expired, try again" });
-				return;
-			}
-			let verification: Awaited<ReturnType<typeof verifyRegistration>>;
-			try {
-				verification = await verifyRegistration(
-					rpContext,
-					response,
-					expectedChallenge,
+				db.run(
+					`INSERT INTO auth_verifications (identifier, value, expires_at, created_at, updated_at)
+           VALUES ($id, $val, $exp, $now, $now)`,
+					{
+						$id: identifier,
+						$val: String(userId),
+						$exp: expiresAt,
+						$now: now,
+					},
 				);
-			} catch (err) {
-				res.status(400).json({
-					detail: err instanceof Error ? err.message : "verification failed",
-				});
-				return;
-			}
-			if (!verification.verified || !verification.registrationInfo) {
-				res.status(400).json({ detail: "verification failed" });
-				return;
-			}
-			const { credential } = verification.registrationInfo;
-			const userId = present(req.sessionRow).user_id;
-			const id = credentials.createWebauthn(
-				db,
-				userId,
-				credential.id,
-				Buffer.from(credential.publicKey),
-				credential.transports ?? null,
-				typeof label === "string" && label ? label : "Passkey",
-			);
-			const enrolledUser = db.get<UserRow>(
-				"SELECT * FROM users WHERE id = $id",
-				{ $id: userId },
-			);
-			recordAudit(db, {
-				actor: enrolledUser?.username ?? String(userId),
-				action: "mfa.webauthn_enrolled",
-				target: `credential:${id}`,
-				ip: clientIp(state, req),
 			});
-			res.json({ status: "enrolled", id });
+			res.json({ status: "ok" });
 		}),
 	);
 
@@ -289,23 +156,58 @@ export function mfaRouter(state: AppState): Router {
 					$id: sessionRow.user_id,
 				}),
 			);
-			if (
-				typeof currentPassword !== "string" ||
-				!(await verifyPassword(currentPassword, user.password_hash))
-			) {
-				res.status(401).json({ detail: "invalid credentials" });
-				return;
+			if (userHasPassword(state, user.id)) {
+				if (
+					typeof currentPassword !== "string" ||
+					!(await verifyUserPassword(state, user.id, currentPassword))
+				) {
+					res.status(401).json({ detail: "invalid credentials" });
+					return;
+				}
 			}
-			const id = Number(req.params.id);
-			const ok = credentials.deleteCredential(db, user.id, id);
-			if (!ok) {
-				res.status(404).json({ detail: "credential not found" });
-				return;
+
+			const rawParam = String(req.params.id);
+			if (rawParam.startsWith("totp:")) {
+				const totpId = Number(rawParam.slice("totp:".length));
+				const existing = db.get<{ id: number }>(
+					"SELECT id FROM auth_two_factor WHERE id = $id AND user_id = $uid",
+					{ $id: totpId, $uid: user.id },
+				);
+				if (!existing) {
+					res.status(404).json({ detail: "credential not found" });
+					return;
+				}
+				db.transaction(() => {
+					db.run("DELETE FROM auth_two_factor WHERE user_id = $uid", {
+						$uid: user.id,
+					});
+					db.run(
+						"UPDATE users SET two_factor_enabled = 0, updated_at = $now WHERE id = $uid",
+						{ $now: nowIso(), $uid: user.id },
+					);
+				});
+			} else {
+				const pkId = rawParam.startsWith("passkey:")
+					? Number(rawParam.slice("passkey:".length))
+					: Number(rawParam);
+				const existing = db.get<{ id: number }>(
+					"SELECT id FROM auth_passkeys WHERE id = $id AND user_id = $uid",
+					{ $id: pkId, $uid: user.id },
+				);
+				if (!existing) {
+					res.status(404).json({ detail: "credential not found" });
+					return;
+				}
+				db.run("DELETE FROM auth_passkeys WHERE id = $id AND user_id = $uid", {
+					$id: pkId,
+					$uid: user.id,
+				});
 			}
+
 			recordAudit(db, {
 				actor: user.username,
 				action: "mfa.credential_removed",
-				target: `credential:${id}`,
+				target: `credential:${rawParam}`,
 				ip: clientIp(state, req),
 			});
 			res.json({ status: "removed" });

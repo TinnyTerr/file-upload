@@ -4,7 +4,8 @@ import { passkey } from "@better-auth/passkey";
 import { APIError, betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
-import { twoFactor, username } from "better-auth/plugins";
+import { admin, twoFactor, username } from "better-auth/plugins";
+import { adminAc, userAc } from "better-auth/plugins/admin/access";
 import type { Request, RequestHandler, Response } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
@@ -18,10 +19,16 @@ import {
 } from "../db/rows.ts";
 import { syncBetterAuthUser } from "../db/sqlite.ts";
 import { getLogger } from "../logging.ts";
-import { clientCountry, clientIp, requestProtocol } from "../middleware/auth.ts";
+import {
+	clientCountry,
+	clientIp,
+	requestProtocol,
+} from "../middleware/auth.ts";
 import {
 	ensurePermissions,
 	hasPasskeyEnrolled,
+	mfaEnforcedFor,
+	type PermissionFlag,
 	passkeyEnforcedFor,
 } from "../permissions.ts";
 import {
@@ -34,10 +41,70 @@ import { COOKIE_NAME, SESSION_TTL_SECONDS } from "./sessions.ts";
 
 const log = getLogger("app.better_auth");
 
+export const PASSKEY_REAUTH_PREFIX = "passkey-reauth:";
+export const PASSKEY_REAUTH_TTL_MS = 5 * 60 * 1000;
+
+const MASTER_CAPABILITY_FLAGS: PermissionFlag[] = [
+	"can_upload",
+	"can_upload_client_encrypted",
+	"can_delete",
+	"can_regenerate_links",
+	"can_delete_links",
+	"can_create_directories",
+	"can_manage_lifecycle",
+	"can_use_api_keys",
+	"can_view_admin",
+	"can_manage_users",
+	"can_manage_storage",
+	"can_manage_api_keys",
+	"can_use_torrents",
+	"can_manage_cluster",
+	"can_watch_media",
+];
+
+function normalizeAppRole(role: unknown): "master" | "user" {
+	return role === "master" || role === "admin" ? "master" : "user";
+}
+
+function accountHasPassword(state: AppState, userId: number): boolean {
+	const cred = state.db.get<{ password: string | null }>(
+		"SELECT password FROM auth_accounts WHERE user_id = $id AND provider_id = 'credential'",
+		{ $id: userId },
+	);
+	if (cred?.password) return true;
+	const user = state.db.get<{ password_hash: string }>(
+		"SELECT password_hash FROM users WHERE id = $id",
+		{ $id: userId },
+	);
+	return Boolean(user?.password_hash);
+}
+
+function readCookieFromHeaders(
+	headers: Headers | undefined,
+	name: string,
+): string | undefined {
+	const raw = headers?.get("cookie");
+	if (!raw) return undefined;
+	for (const part of raw.split(";")) {
+		const eq = part.indexOf("=");
+		if (eq === -1) continue;
+		const k = part.slice(0, eq).trim();
+		if (k === name) {
+			try {
+				return decodeURIComponent(part.slice(eq + 1).trim());
+			} catch {
+				return part.slice(eq + 1).trim();
+			}
+		}
+	}
+	return undefined;
+}
+
 export interface AuthRequestStore {
 	ip: string;
 	countryCode: string | null;
 	path: string;
+	sessionCookie?: string;
 	/** Validated outwith Better Auth before the request enters Better Auth. */
 	validatedInvite: InviteCodeRow | null;
 	/** Populated once `user.create.before` atomically consumes `validatedInvite`. */
@@ -47,6 +114,8 @@ export interface AuthRequestStore {
 	allowInternalCreate?: boolean;
 	/** Marks `user.create.before` when the email is a synthetic placeholder. */
 	syntheticEmail?: boolean;
+	/** User identified by the pending `two_factor` cookie during 2FA sign-in. */
+	twoFactorSignInUser?: UserRow | null;
 	/** Callback invoked once the invite cookie has been spent. */
 	clearInviteCookie?: () => void;
 }
@@ -62,10 +131,9 @@ function uniqueUsername(state: AppState, preferred: string): string {
 			.slice(0, 48) || "user";
 	const exists = (u: string) =>
 		Boolean(
-			state.db.get<{ id: number }>(
-				"SELECT id FROM users WHERE username = $u",
-				{ $u: u },
-			),
+			state.db.get<{ id: number }>("SELECT id FROM users WHERE username = $u", {
+				$u: u,
+			}),
 		);
 	if (!exists(cleaned)) return cleaned;
 	for (let i = 2; i < 1000; i++) {
@@ -152,6 +220,10 @@ export function createBetterAuth(state: AppState) {
 		(secure ? "https://localhost:8000" : "http://localhost:8000");
 
 	const discordConfigured = isDiscordEnabled(state);
+	const singleConfiguredHost =
+		allowedHosts.length === 1 && !allowedHosts[0]?.includes("*")
+			? allowedHosts[0]?.split(":")[0]
+			: undefined;
 
 	return betterAuth({
 		database: state.db.raw,
@@ -164,6 +236,10 @@ export function createBetterAuth(state: AppState) {
 				},
 		basePath: "/api/auth",
 		trustedOrigins: (request) => resolveTrustedOrigins(state, request),
+		// LockoutPolicy (state.lockout) owns per-username and per-IP auth throttling.
+		rateLimit: {
+			enabled: false,
+		},
 		emailAndPassword: {
 			enabled: true,
 			minPasswordLength: 12,
@@ -220,12 +296,6 @@ export function createBetterAuth(state: AppState) {
 					input: false,
 					returned: false,
 				},
-				role: {
-					type: "string",
-					required: false,
-					defaultValue: "user",
-					input: false,
-				},
 				must_change_credentials: {
 					type: "number",
 					required: false,
@@ -249,6 +319,7 @@ export function createBetterAuth(state: AppState) {
 		session: {
 			modelName: "auth_sessions",
 			expiresIn: SESSION_TTL_SECONDS,
+			freshAge: 0,
 			fields: {
 				userId: "user_id",
 				expiresAt: "expires_at",
@@ -342,6 +413,30 @@ export function createBetterAuth(state: AppState) {
 					}
 				}
 
+				if (ctx.path === "/passkey/generate-register-options") {
+					const rawSessionCookie =
+						store?.sessionCookie ??
+						readCookieFromHeaders(ctx.headers, COOKIE_NAME);
+					const sessionRow = state.sessionManager.resolve(
+						state.db,
+						rawSessionCookie,
+					);
+					if (sessionRow && accountHasPassword(state, sessionRow.user_id)) {
+						const reauth = state.db.get<{ id: number }>(
+							"SELECT id FROM auth_verifications WHERE identifier = $id AND expires_at > $now",
+							{
+								$id: `${PASSKEY_REAUTH_PREFIX}${sessionRow.token}`,
+								$now: nowIso(),
+							},
+						);
+						if (!reauth) {
+							throw new APIError("UNAUTHORIZED", {
+								message: "password re-authentication required",
+							});
+						}
+					}
+				}
+
 				if (ctx.path === "/sign-in/username") {
 					const rawUser =
 						typeof body.username === "string" ? body.username.trim() : "";
@@ -362,9 +457,15 @@ export function createBetterAuth(state: AppState) {
 						);
 						if (row) {
 							syncBetterAuthUser(state.db, row.id);
+							const refreshed =
+								state.db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
+									$id: row.id,
+								}) ?? row;
 							if (
-								passkeyEnforcedFor(state.db, row) &&
-								hasPasskeyEnrolled(state.db, row.id)
+								hasPasskeyEnrolled(state.db, refreshed.id) &&
+								(passkeyEnforcedFor(state.db, refreshed) ||
+									(mfaEnforcedFor(state.db, refreshed) &&
+										!refreshed.two_factor_enabled))
 							) {
 								throw new APIError("FORBIDDEN", {
 									message: "a passkey is required to sign in",
@@ -405,9 +506,15 @@ export function createBetterAuth(state: AppState) {
 							});
 						}
 						syncBetterAuthUser(state.db, row.id);
+						const refreshed =
+							state.db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
+								$id: row.id,
+							}) ?? row;
 						if (
-							passkeyEnforcedFor(state.db, row) &&
-							hasPasskeyEnrolled(state.db, row.id)
+							hasPasskeyEnrolled(state.db, refreshed.id) &&
+							(passkeyEnforcedFor(state.db, refreshed) ||
+								(mfaEnforcedFor(state.db, refreshed) &&
+									!refreshed.two_factor_enabled))
 						) {
 							throw new APIError("FORBIDDEN", {
 								message: "a passkey is required to sign in",
@@ -420,7 +527,93 @@ export function createBetterAuth(state: AppState) {
 					ctx.path === "/two-factor/verify-totp" ||
 					ctx.path === "/two-factor/verify-backup-code"
 				) {
-					if (ip && !state.lockout.checkLoginAllowed(state.db, ip, ip)) {
+					const rawSessionCookie =
+						store?.sessionCookie ??
+						readCookieFromHeaders(ctx.headers, COOKIE_NAME);
+					const activeSession = state.sessionManager.resolve(
+						state.db,
+						rawSessionCookie,
+					);
+
+					let signInUser: UserRow | null = null;
+					if (!activeSession) {
+						const twoFactorCookie = ctx.context.createAuthCookie("two_factor");
+						const signedTwoFactor = await ctx.getSignedCookie(
+							twoFactorCookie.name,
+							ctx.context.secret,
+						);
+						if (signedTwoFactor) {
+							const verif = state.db.get<{
+								value: string;
+								expires_at: string;
+							}>(
+								"SELECT value, expires_at FROM auth_verifications WHERE identifier = $id",
+								{ $id: signedTwoFactor },
+							);
+							if (verif && new Date(verif.expires_at).getTime() > Date.now()) {
+								signInUser =
+									state.db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
+										$id: Number(verif.value),
+									}) ?? null;
+							}
+						}
+					}
+					if (store) {
+						store.twoFactorSignInUser = signInUser;
+					}
+
+					if (signInUser) {
+						if (
+							!state.lockout.checkLoginAllowed(
+								state.db,
+								signInUser.username,
+								ip,
+							)
+						) {
+							recordAudit(state.db, {
+								actor: signInUser.username,
+								action: "login.locked_out",
+								ip,
+							});
+							throw new APIError("TOO_MANY_REQUESTS", {
+								message: "too many attempts, try later",
+							});
+						}
+						if (ctx.path === "/two-factor/verify-totp") {
+							const submittedCode =
+								typeof body.code === "string" ? body.code.trim() : "";
+							const tfRow = state.db.get<{
+								totp_last_step: number | null;
+								totp_last_code: string | null;
+							}>(
+								"SELECT totp_last_step, totp_last_code FROM auth_two_factor WHERE user_id = $id AND verified = 1",
+								{ $id: signInUser.id },
+							);
+							const currentStep = Math.floor(Date.now() / 30_000);
+							if (
+								tfRow &&
+								submittedCode &&
+								tfRow.totp_last_code === submittedCode &&
+								tfRow.totp_last_step !== null &&
+								currentStep - tfRow.totp_last_step <= 2
+							) {
+								state.lockout.recordFailure(
+									state.db,
+									signInUser.username,
+									"username",
+								);
+								if (ip) state.lockout.recordFailure(state.db, ip, "ip");
+								recordAudit(state.db, {
+									actor: signInUser.username,
+									action: "login.mfa_replay_rejected",
+									ip,
+								});
+								throw new APIError("UNAUTHORIZED", {
+									message: "Invalid code",
+								});
+							}
+						}
+					} else if (ip && !state.lockout.checkLoginAllowed(state.db, ip, ip)) {
 						throw new APIError("TOO_MANY_REQUESTS", {
 							message: "too many attempts, try later",
 						});
@@ -484,12 +677,69 @@ export function createBetterAuth(state: AppState) {
 						ctx.path === "/two-factor/verify-totp" ||
 						ctx.path === "/two-factor/verify-backup-code"
 					) {
-						if (ip) state.lockout.recordFailure(state.db, ip, "ip");
-						recordAudit(state.db, {
-							actor: "mfa",
-							action: "login.mfa_failure",
-							ip,
-						});
+						const tfUser = store?.twoFactorSignInUser ?? null;
+						const status =
+							returned instanceof APIError
+								? returned.statusCode
+								: returned instanceof Response
+									? returned.status
+									: 401;
+						if (status === 401 || status === 400) {
+							if (tfUser) {
+								state.lockout.recordFailure(
+									state.db,
+									tfUser.username,
+									"username",
+								);
+							}
+							if (ip) state.lockout.recordFailure(state.db, ip, "ip");
+							recordAudit(state.db, {
+								actor: tfUser?.username ?? "mfa",
+								action: "login.mfa_failure",
+								ip,
+							});
+						}
+					}
+				} else {
+					if (ctx.path === "/two-factor/verify-totp") {
+						const submittedCode =
+							typeof body.code === "string" ? body.code.trim() : "";
+						const ctxUserId = Number(
+							ctx.context.newSession?.user?.id ??
+								ctx.context.session?.user?.id ??
+								0,
+						);
+						const targetUserId =
+							store?.twoFactorSignInUser?.id ?? (ctxUserId || null);
+						if (targetUserId && submittedCode) {
+							state.db.run(
+								`UPDATE auth_two_factor
+                    SET totp_last_step = $step,
+                        totp_last_code = $code
+                  WHERE user_id = $uid`,
+								{
+									$step: Math.floor(Date.now() / 30_000),
+									$code: submittedCode,
+									$uid: targetUserId,
+								},
+							);
+						}
+					} else if (ctx.path === "/passkey/verify-registration") {
+						const rawSessionCookie =
+							store?.sessionCookie ??
+							readCookieFromHeaders(ctx.headers, COOKIE_NAME);
+						const activeSession = state.sessionManager.resolve(
+							state.db,
+							rawSessionCookie,
+						);
+						if (activeSession) {
+							state.db.run(
+								"DELETE FROM auth_verifications WHERE identifier = $id",
+								{
+									$id: `${PASSKEY_REAUTH_PREFIX}${activeSession.token}`,
+								},
+							);
+						}
 					}
 				}
 			}),
@@ -499,9 +749,10 @@ export function createBetterAuth(state: AppState) {
 				create: {
 					before: async (user) => {
 						const store = authRequestContext.getStore();
+						const isAdminCreate = store?.path === "/admin/create-user";
 						let consumed = store?.consumedInvite ?? null;
 
-						if (!store?.allowInternalCreate) {
+						if (!store?.allowInternalCreate && !isAdminCreate) {
 							if (!store?.validatedInvite) {
 								throw new APIError("FORBIDDEN", {
 									message: "invite code required to create an account",
@@ -526,10 +777,14 @@ export function createBetterAuth(state: AppState) {
 						);
 
 						// OAuth sign-ups (e.g. Discord) must provide a real provider-derived email.
-						if (!store?.allowInternalCreate && !store?.syntheticEmail && synthetic) {
+						if (
+							!store?.allowInternalCreate &&
+							!isAdminCreate &&
+							!store?.syntheticEmail &&
+							synthetic
+						) {
 							throw new APIError("BAD_REQUEST", {
-								message:
-									"OAuth provider did not supply a valid email address",
+								message: "OAuth provider did not supply a valid email address",
 							});
 						}
 
@@ -547,6 +802,9 @@ export function createBetterAuth(state: AppState) {
 						const finalEmail = synthetic
 							? syntheticEmailFor(uid)
 							: user.email.trim().toLowerCase();
+						const resolvedRole = consumed
+							? normalizeAppRole(consumed.role)
+							: normalizeAppRole((user as unknown as { role?: unknown }).role);
 
 						return {
 							data: {
@@ -558,7 +816,7 @@ export function createBetterAuth(state: AppState) {
 								email: finalEmail,
 								email_is_synthetic: synthetic ? 1 : 0,
 								password_hash: "",
-								role: consumed?.role === "master" ? "master" : "user",
+								role: resolvedRole,
 								must_change_credentials: 0,
 								mfa_required: 0,
 							},
@@ -567,10 +825,9 @@ export function createBetterAuth(state: AppState) {
 					after: async (user) => {
 						const store = authRequestContext.getStore();
 						const userId = Number(user.id);
-						const role =
-							(user as unknown as { role?: string }).role === "master"
-								? "master"
-								: "user";
+						const role = normalizeAppRole(
+							(user as unknown as { role?: unknown }).role,
+						);
 						const consumed = store?.consumedInvite;
 
 						ensurePermissions(state.db, userId, {
@@ -606,6 +863,30 @@ export function createBetterAuth(state: AppState) {
 							});
 						}
 						store?.clearInviteCookie?.();
+					},
+				},
+				update: {
+					before: async (data) => {
+						const patch = { ...data } as Record<string, unknown>;
+						if (patch.role !== undefined) {
+							patch.role = normalizeAppRole(patch.role);
+						}
+						return { data: patch };
+					},
+					after: async (user) => {
+						const userId = Number(user.id);
+						const role = normalizeAppRole(
+							(user as unknown as { role?: unknown }).role,
+						);
+						const perm = ensurePermissions(state.db, userId, {
+							master: role === "master",
+						});
+						if (role === "master") {
+							state.db.run(
+								`UPDATE permissions SET ${MASTER_CAPABILITY_FLAGS.map((c) => `${c} = 1`).join(", ")} WHERE user_id = $id`,
+								{ $id: perm.user_id },
+							);
+						}
 					},
 				},
 			},
@@ -681,6 +962,21 @@ export function createBetterAuth(state: AppState) {
 						}
 					},
 				},
+				update: {
+					after: async (account) => {
+						const userId = Number(account.userId);
+						if (account.providerId === "credential" && account.password) {
+							state.db.run(
+								"UPDATE users SET password_hash = $h, updated_at = $now WHERE id = $id",
+								{
+									$h: account.password,
+									$now: nowIso(),
+									$id: userId,
+								},
+							);
+						}
+					},
+				},
 			},
 			session: {
 				create: {
@@ -703,22 +999,53 @@ export function createBetterAuth(state: AppState) {
 							"SELECT * FROM users WHERE id = $id",
 							{ $id: Number(session.userId) },
 						);
-						if (user) {
-							state.lockout.resetSuccess(state.db, user.username);
-							if (user.email && !user.email_is_synthetic) {
-								state.lockout.resetSuccess(state.db, user.email.toLowerCase());
-							}
-							recordAudit(state.db, {
-								actor: user.username,
-								action: "login.success",
-								ip: store?.ip || session.ipAddress || undefined,
-							});
+						if (!user) return;
+						// Credential sign-in creates a transient session that `twoFactor`
+						// immediately deletes when `two_factor_enabled` is on. Only reset
+						// lockout counters and audit `login.success` once the full sign-in
+						// ceremony has completed.
+						const isTransientPre2fa =
+							Boolean(user.two_factor_enabled) &&
+							(store?.path === "/sign-in/username" ||
+								store?.path === "/sign-in/email");
+						if (isTransientPre2fa) return;
+
+						state.lockout.resetSuccess(state.db, user.username);
+						if (user.email && !user.email_is_synthetic) {
+							state.lockout.resetSuccess(state.db, user.email.toLowerCase());
 						}
+						recordAudit(state.db, {
+							actor: user.username,
+							action: "login.success",
+							ip: store?.ip || session.ipAddress || undefined,
+						});
 					},
 				},
 			},
 		},
 		plugins: [
+			admin({
+				defaultRole: "user",
+				adminRoles: ["master", "admin"],
+				roles: {
+					master: adminAc,
+					admin: adminAc,
+					user: userAc,
+				},
+				schema: {
+					user: {
+						fields: {
+							banReason: "ban_reason",
+							banExpires: "ban_expires",
+						},
+					},
+					session: {
+						fields: {
+							impersonatedBy: "impersonated_by",
+						},
+					},
+				},
+			}),
 			username({
 				minUsernameLength: 1,
 				maxUsernameLength: 64,
@@ -753,6 +1080,7 @@ export function createBetterAuth(state: AppState) {
 			}),
 			passkey({
 				rpName: "FileUpload",
+				...(singleConfiguredHost ? { rpID: singleConfiguredHost } : {}),
 				schema: {
 					passkey: {
 						modelName: "auth_passkeys",
@@ -782,6 +1110,7 @@ export function createBetterAuthExpressHandler(
 	return (req: Request, res: Response): void => {
 		const ip = clientIp(state, req);
 		const countryCode = clientCountry(state, req);
+		const sessionCookie = req.cookies?.[COOKIE_NAME] as string | undefined;
 		const inviteCookie = req.cookies?.[INVITE_COOKIE_NAME] as
 			| string
 			| undefined;
@@ -798,6 +1127,7 @@ export function createBetterAuthExpressHandler(
 				ip,
 				countryCode,
 				path: req.path,
+				sessionCookie,
 				validatedInvite,
 				clearInviteCookie: () => {
 					if (!res.headersSent) {

@@ -1,4 +1,9 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+	createHash,
+	createHmac,
+	randomBytes,
+	timingSafeEqual,
+} from "node:crypto";
 import type { AppState } from "../appState.ts";
 import { getMasterKey } from "../config.ts";
 import { openSecret, sealSecret } from "../crypto/secretEncrypt.ts";
@@ -63,7 +68,11 @@ export function createInviteCode(
 	).toString("base64url");
 	const createdAt = nowIso();
 	const maxUses =
-		opts.maxUses === undefined ? 1 : opts.maxUses === null ? null : Math.max(1, Math.floor(opts.maxUses));
+		opts.maxUses === undefined
+			? 1
+			: opts.maxUses === null
+				? null
+				: Math.max(1, Math.floor(opts.maxUses));
 	const quotaBytes =
 		opts.quotaBytes !== undefined && opts.quotaBytes !== null
 			? Math.max(0, Math.floor(opts.quotaBytes))
@@ -72,7 +81,10 @@ export function createInviteCode(
 	// Ensure creating an account with this invite wouldn't immediately blow the global cap.
 	const settings = ensureStorageSettings(state.db);
 	const prospectiveQuota = quotaBytes ?? DEFAULT_USER_QUOTA_BYTES;
-	if (allocatedQuotaBytes(state.db) + prospectiveQuota > settings.global_storage_quota_bytes) {
+	if (
+		allocatedQuotaBytes(state.db) + prospectiveQuota >
+		settings.global_storage_quota_bytes
+	) {
 		throw new HttpError(
 			400,
 			"invite quota would exceed available global storage allocation",
@@ -109,8 +121,11 @@ export function createInviteCode(
 	return { code, row };
 }
 
-function checkInviteUsable(state: AppState, row: InviteCodeRow | undefined): InviteCodeRow {
-	if (!row || !row.active) {
+function checkInviteUsable(
+	state: AppState,
+	row: InviteCodeRow | undefined,
+): InviteCodeRow {
+	if (!row?.active) {
 		throw new HttpError(403, "invalid or revoked invite code");
 	}
 	const now = nowIso();
@@ -135,7 +150,10 @@ function checkInviteUsable(state: AppState, row: InviteCodeRow | undefined): Inv
 }
 
 /** Validates a plaintext invite code completely outside Better Auth. */
-export function validateInviteCode(state: AppState, code: string): InviteCodeRow {
+export function validateInviteCode(
+	state: AppState,
+	code: string,
+): InviteCodeRow {
 	const trimmed = code.trim();
 	if (!trimmed) {
 		throw new HttpError(403, "invite code required");

@@ -285,7 +285,11 @@ export function adminInvitesRouter(state: AppState): Router {
 			const master = present(req.currentUser);
 			const body = req.body ?? {};
 			const role = body.role === "master" ? "master" : "user";
-			if (body.role !== undefined && body.role !== "user" && body.role !== "master") {
+			if (
+				body.role !== undefined &&
+				body.role !== "user" &&
+				body.role !== "master"
+			) {
 				res.status(400).json({ detail: "role must be 'user' or 'master'" });
 				return;
 			}

@@ -1,7 +1,12 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
-import type { ApiKeyRow, OauthTokenRow, UserRow } from "../db/rows.ts";
+import {
+	type ApiKeyRow,
+	isUserBanned,
+	type OauthTokenRow,
+	type UserRow,
+} from "../db/rows.ts";
 import {
 	ensurePermissions,
 	hasPermission,
@@ -121,6 +126,17 @@ export function requireActiveUser(state: AppState): RequestHandler {
 				401,
 				"not authenticated",
 				"session user no longer exists",
+			);
+			return;
+		}
+		if (isUserBanned(user)) {
+			deny(
+				state,
+				req,
+				res,
+				403,
+				user.ban_reason || "account suspended",
+				"session user is banned",
 			);
 			return;
 		}
@@ -296,7 +312,7 @@ function resolveOauthBearer(
 	const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 		$id: token.user_id,
 	});
-	if (!user || user.must_change_credentials) {
+	if (!user || user.must_change_credentials || isUserBanned(user)) {
 		deny(
 			state,
 			req,
@@ -385,6 +401,7 @@ export function optionalOauthViewer(
 	});
 	if (
 		!user ||
+		isUserBanned(user) ||
 		user.must_change_credentials ||
 		missingRequiredCredential(state.db, user)
 	)
@@ -433,7 +450,7 @@ export function getUploadUser(state: AppState): RequestHandler {
 			const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 				$id: apiKey.owner_id,
 			});
-			if (!user || user.must_change_credentials) {
+			if (!user || user.must_change_credentials || isUserBanned(user)) {
 				deny(
 					state,
 					req,
@@ -496,7 +513,7 @@ export function getUploadUser(state: AppState): RequestHandler {
 		const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 			$id: row.user_id,
 		});
-		if (!user || user.must_change_credentials) {
+		if (!user || user.must_change_credentials || isUserBanned(user)) {
 			deny(
 				state,
 				req,
@@ -551,7 +568,7 @@ export function requireReadUser(state: AppState): RequestHandler {
 			const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 				$id: apiKey.owner_id,
 			});
-			if (!user || user.must_change_credentials) {
+			if (!user || user.must_change_credentials || isUserBanned(user)) {
 				deny(
 					state,
 					req,
@@ -589,7 +606,7 @@ export function requireReadUser(state: AppState): RequestHandler {
 		const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 			$id: row.user_id,
 		});
-		if (!user || user.must_change_credentials) {
+		if (!user || user.must_change_credentials || isUserBanned(user)) {
 			deny(
 				state,
 				req,

@@ -44,6 +44,9 @@ const TABLE_COLUMNS: Record<ReplicatedTable, string[]> = {
 		"avatar_content_type",
 		"mfa_required",
 		"two_factor_enabled",
+		"banned",
+		"ban_reason",
+		"ban_expires",
 		"webauthn_user_handle",
 		"created_at",
 		"updated_at",
@@ -285,6 +288,7 @@ function applyRow(db: Db, row: SerializedRow): boolean {
 		params.$email_is_synthetic ??= params.$email ? 0 : 1;
 		params.$password_hash ??= "";
 		params.$two_factor_enabled ??= 0;
+		params.$banned ??= 0;
 		params.$updated_at ??= String(params.$created_at ?? "");
 	}
 	const colList = cols.join(", ");

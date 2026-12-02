@@ -110,11 +110,32 @@ export function createSqliteDb(path: string): Db {
 		"two_factor_enabled",
 		"two_factor_enabled INTEGER NOT NULL DEFAULT 0",
 	);
+	ensureColumn(sqlite, "users", "banned", "banned INTEGER NOT NULL DEFAULT 0");
+	ensureColumn(sqlite, "users", "ban_reason", "ban_reason TEXT");
+	ensureColumn(sqlite, "users", "ban_expires", "ban_expires TEXT");
 	ensureColumn(
 		sqlite,
 		"users",
 		"updated_at",
 		"updated_at TEXT NOT NULL DEFAULT ''",
+	);
+	ensureColumn(
+		sqlite,
+		"auth_sessions",
+		"impersonated_by",
+		"impersonated_by TEXT",
+	);
+	ensureColumn(
+		sqlite,
+		"auth_two_factor",
+		"totp_last_step",
+		"totp_last_step INTEGER",
+	);
+	ensureColumn(
+		sqlite,
+		"auth_two_factor",
+		"totp_last_code",
+		"totp_last_code TEXT",
 	);
 	// Cloudflare CF-IPCountry, recorded at login. See middleware/auth.ts.
 	ensureColumn(sqlite, "sessions", "country_code", "country_code TEXT");
@@ -381,12 +402,22 @@ export function syncBetterAuthUser(db: Db, userId: number): void {
 	const name = user.name || user.username;
 	const displayUsername = user.display_username ?? user.username;
 	const updatedAt = user.updated_at || user.created_at || now;
+	const normalizedRole = user.role === "admin" ? "master" : user.role;
+	const hasVerifiedTotp = Boolean(
+		db.get<{ id: number }>(
+			"SELECT id FROM auth_two_factor WHERE user_id = $id AND verified = 1",
+			{ $id: user.id },
+		),
+	);
+	const twoFactorEnabled = hasVerifiedTotp ? 1 : user.two_factor_enabled;
 
 	if (
 		needsEmail ||
 		user.name !== name ||
 		user.display_username !== displayUsername ||
-		user.updated_at !== updatedAt
+		user.updated_at !== updatedAt ||
+		user.role !== normalizedRole ||
+		user.two_factor_enabled !== twoFactorEnabled
 	) {
 		db.run(
 			`UPDATE users
@@ -394,6 +425,8 @@ export function syncBetterAuthUser(db: Db, userId: number): void {
               email_is_synthetic = $synthetic,
               name = $name,
               display_username = $displayUsername,
+              role = $role,
+              two_factor_enabled = $twoFactor,
               updated_at = $updatedAt
         WHERE id = $id`,
 			{
@@ -401,6 +434,8 @@ export function syncBetterAuthUser(db: Db, userId: number): void {
 				$synthetic: emailIsSynthetic,
 				$name: name,
 				$displayUsername: displayUsername,
+				$role: normalizedRole,
+				$twoFactor: twoFactorEnabled,
 				$updatedAt: updatedAt,
 				$id: user.id,
 			},

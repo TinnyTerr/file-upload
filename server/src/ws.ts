@@ -5,7 +5,7 @@ import { type WebSocket, WebSocketServer } from "ws";
 import type { AppState } from "./appState.ts";
 import { activity } from "./cluster/activity.ts";
 import type { ClusterEvent, EventPredicate } from "./cluster/eventBus.ts";
-import type { UserRow } from "./db/rows.ts";
+import { isUserBanned, type UserRow } from "./db/rows.ts";
 import { getLogger } from "./logging.ts";
 import { clientIp } from "./middleware/auth.ts";
 import {
@@ -20,17 +20,14 @@ import { COOKIE_NAME } from "./security/sessions.ts";
  * http.Server (Express itself has no websocket support -- see index.ts,
  * which captures app.listen()'s return value and passes it here).
  *
- * Three endpoints:
+ * Two cookie-authenticated endpoints plus the cluster firehose:
  *  - GET /api/ws/events -- per-user live stream, authenticated by the
  *    session cookie. A master receives every event; a regular user only
  *    their own (actor === username).
+ *  - GET /api/ws/cluster-activity -- live cluster span trace stream.
  *  - GET /api/admin/cluster/firehose -- the full, password-independent
  *    firehose for cluster nodes and external monitoring, authenticated by
- *    the cluster token (?token= or Authorization: Bearer).
- *  - GET /api/auth -- pre-login, opened by the /login page before any
- *    credentials exist. Authenticated by a short-lived conn_id minted via
- *    GET /api/auth/ws-token (see routes/auth.ts and security/loginChallenges.ts);
- *    pushes real-time login-state transitions during a login attempt. */
+ *    the cluster token (?token= or Authorization: Bearer). */
 
 const log = getLogger("app.ws");
 
@@ -179,6 +176,7 @@ export function setupWebSockets(server: HttpServer, state: AppState): void {
 			});
 			if (
 				!user ||
+				isUserBanned(user) ||
 				user.must_change_credentials ||
 				missingRequiredCredential(state.db, user)
 			) {
@@ -224,6 +222,7 @@ export function setupWebSockets(server: HttpServer, state: AppState): void {
 				: undefined;
 			if (
 				!user ||
+				isUserBanned(user) ||
 				user.must_change_credentials ||
 				missingRequiredCredential(state.db, user)
 			) {

@@ -23,9 +23,22 @@ export interface UserRow {
 	avatar_content_type: string | null;
 	mfa_required: number;
 	two_factor_enabled: number;
+	banned: number;
+	ban_reason: string | null;
+	ban_expires: string | null;
 	webauthn_user_handle: string | null;
 	created_at: string;
 	updated_at: string;
+}
+
+export function isUserBanned(
+	user: Pick<UserRow, "banned" | "ban_expires">,
+): boolean {
+	if (!user.banned) return false;
+	if (user.ban_expires && new Date(user.ban_expires).getTime() <= Date.now()) {
+		return false;
+	}
+	return true;
 }
 
 export interface InviteCodeRow {
