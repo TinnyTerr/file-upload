@@ -58,10 +58,25 @@ void joinCluster(state).catch((err) => {
 const app = createApp(state);
 const port = Number(configValue("PORT") || 8000);
 
-// The websocket firehose (/ws/events, /admin/cluster/firehose) needs the
+// The WebSocket Firehose (/ws/events, /admin/cluster/firehose) needs the
 // raw http.Server that app.listen() returns -- Express itself has no
-// websocket support.
+// WebSocket support.
 const server = app.listen(port, () => {
 	log.info(`fileupload server listening on :${port} (env=${settings.appEnv})`);
 });
 setupWebSockets(server, state);
+
+process.on("unhandledRejection", handleError)
+process.on("uncaughtException", handleError)
+process.on("beforeExit", handleError)
+process.on('SIGINT', handleError)
+process.on("SIGTERM", handleError)
+
+function handleError(err: any) {
+	log.error(`server killed: ${err}`);
+	firehoseConsumer.stop();
+	state.eventWriter.stop();
+	state.db.close()
+	server.close(() => process.exit());
+	db.close();
+}
