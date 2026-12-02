@@ -67,8 +67,37 @@ async function hydrateSessionState(): Promise<SessionResponse> {
 	}
 }
 
+export interface VerifiedInvite {
+	valid: boolean;
+	role: string;
+	expires_at: string | null;
+	discord_enabled: boolean;
+}
+
 export const authService = {
 	config: () => api.get<{ discord_enabled: boolean }>("/auth/config"),
+
+	verifyInvite: (code: string) =>
+		api.post<VerifiedInvite>("/invites/verify", {
+			json: { code: code.trim() },
+		}),
+
+	registerWithInvite: async (body: {
+		invite_code: string;
+		username: string;
+		password: string;
+		email?: string;
+	}): Promise<SessionResponse> => {
+		await api.post("/invites/register", {
+			json: {
+				invite_code: body.invite_code.trim(),
+				username: body.username.trim(),
+				password: body.password,
+				...(body.email?.trim() ? { email: body.email.trim() } : {}),
+			},
+		});
+		return hydrateSessionState();
+	},
 
 	login: async (
 		identifier: string,

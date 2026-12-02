@@ -161,13 +161,46 @@ export function useLogin() {
 		}
 	}
 
+	async function registerWithInvite(input: {
+		inviteCode: string;
+		username: string;
+		password: string;
+		email?: string;
+	}): Promise<boolean> {
+		dispatch({ type: "password_submitting" });
+		setError(null);
+		try {
+			const res = await authService.registerWithInvite({
+				invite_code: input.inviteCode,
+				username: input.username,
+				password: input.password,
+				email: input.email,
+			});
+			await refresh();
+			const dest = res.must_change_credentials
+				? "/account/change"
+				: res.force_mfa_enrollment
+					? MFA_SETUP_PATH
+					: resolveNextPath();
+			toast.success("Account created");
+			navigate(dest, { replace: true });
+			return true;
+		} catch (err) {
+			setError(errorMessage(err));
+			dispatch({ type: "reset" });
+			return false;
+		}
+	}
+
 	return {
 		state,
 		error,
+		setError,
 		login,
 		verifyOtp,
 		loginWithPasskey,
 		loginWithDiscord,
+		registerWithInvite,
 		submitting: state.step === "password_submitting",
 	};
 }
