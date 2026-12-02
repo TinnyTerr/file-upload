@@ -11,6 +11,7 @@ import type {
 	TorrentHostStatus,
 } from "@/features/torrents/types";
 import type {
+	AdminInvite,
 	AdminUser,
 	AuditResponse,
 	BackendLogsResponse,
@@ -45,6 +46,7 @@ export const adminService = {
 	users: () => api.get<{ users: AdminUser[] }>("/users/").then((r) => r.users),
 	createUser: (body: {
 		username: string;
+		email?: string;
 		password: string;
 		role: string;
 		can_upload: boolean;
@@ -53,6 +55,7 @@ export const adminService = {
 		id: number,
 		body: {
 			username?: string;
+			email?: string;
 			password?: string;
 			role?: string;
 			mfa_required?: boolean;
@@ -61,6 +64,22 @@ export const adminService = {
 	deleteUser: (id: number) => api.delete(`/users/${id}`),
 	setPermissions: (id: number, body: Partial<UserPermissions>) =>
 		api.post(`/users/${id}/permissions`, { json: body }),
+
+	// Invites
+	invites: () =>
+		api
+			.get<{ invites: AdminInvite[] }>("/admin/invites")
+			.then((r) => r.invites),
+	createInvite: (body: {
+		label?: string | null;
+		role?: string;
+		can_upload?: boolean;
+		quota_bytes?: number | null;
+		max_uses?: number | null;
+		expires_at?: string | null;
+	}) =>
+		api.post<AdminInvite & { code: string }>("/admin/invites", { json: body }),
+	deleteInvite: (id: number) => api.delete(`/admin/invites/${id}`),
 
 	// Keys (endpoint wraps the list as { keys: [...] })
 	keys: () =>

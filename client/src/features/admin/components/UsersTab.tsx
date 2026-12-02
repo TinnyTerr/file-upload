@@ -45,6 +45,7 @@ export function UsersTab() {
 		return (list.data ?? []).filter(
 			(u) =>
 				u.username.toLowerCase().includes(q) ||
+				(u.email?.toLowerCase().includes(q) ?? false) ||
 				u.role.includes(q) ||
 				String(u.id) === q,
 		);
@@ -174,13 +175,18 @@ export function UsersTab() {
 									</>
 								}
 							>
-								<div className="flex items-center gap-2">
+								<div className="flex flex-wrap items-center gap-2">
 									<span className="truncate text-sm font-medium">
 										{u.username}
 									</span>
 									<Badge variant={u.role === "master" ? "accent" : "secondary"}>
 										{u.role}
 									</Badge>
+									{u.oauth_providers?.map((p) => (
+										<Badge key={p} variant="secondary">
+											{p}
+										</Badge>
+									))}
 									{u.must_change_credentials && (
 										<Badge variant="warning">setup</Badge>
 									)}
@@ -199,6 +205,7 @@ export function UsersTab() {
 									)}
 								</div>
 								<p className="text-xs text-muted-foreground">
+									{u.email ? `${u.email} · ` : ""}
 									{grantedCount(u)} permissions · joined{" "}
 									{formatDate(u.created_at)}
 								</p>

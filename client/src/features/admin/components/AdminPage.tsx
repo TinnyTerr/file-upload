@@ -18,6 +18,7 @@ import { AuditTab } from "./AuditTab";
 import { BackendTab } from "./BackendTab";
 import { ConnectionTab } from "./ConnectionTab";
 import { FilesTab } from "./FilesTab";
+import { InvitesTab } from "./InvitesTab";
 import { KeysTab } from "./KeysTab";
 import { OverviewTab } from "./OverviewTab";
 import { TorrentsTab } from "./TorrentsTab";
@@ -64,6 +65,12 @@ export function AdminPage() {
 			label: "Users",
 			el: <UsersTab />,
 			allowed: can("can_manage_users"),
+		},
+		{
+			value: "invites",
+			label: "Invites",
+			el: <InvitesTab />,
+			allowed: isMaster,
 		},
 		{ value: "files", label: "Files", el: <FilesTab />, allowed: isMaster },
 		{

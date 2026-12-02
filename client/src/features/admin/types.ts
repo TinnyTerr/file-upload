@@ -90,6 +90,8 @@ export type UserPermissions = Record<PermissionFlag, boolean> & {
 export interface AdminUser {
 	id: number;
 	username: string;
+	email?: string | null;
+	oauth_providers?: string[];
 	role: Role;
 	has_avatar: boolean;
 	must_change_credentials: boolean;
@@ -97,6 +99,22 @@ export interface AdminUser {
 	mfa_enrolled: boolean;
 	created_at: string;
 	permissions: UserPermissions | null;
+}
+
+export interface AdminInvite {
+	id: number;
+	code: string | null;
+	label: string | null;
+	role: Role;
+	can_upload: boolean;
+	quota_bytes: number | null;
+	max_uses: number | null;
+	use_count: number;
+	active: boolean;
+	expires_at: string | null;
+	created_by_id: number | null;
+	created_at: string;
+	last_used_at: string | null;
 }
 
 export interface AuditEntry {
