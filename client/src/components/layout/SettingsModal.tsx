@@ -8,6 +8,7 @@ import {
 	KeyRound,
 	Laptop,
 	LogOut,
+	Mail,
 	Monitor,
 	Moon,
 	Pencil,
@@ -132,17 +133,19 @@ function CredRow({
 	label,
 	value,
 	masked,
+	disabledReason,
 	onEdit,
 }: {
 	icon: React.ElementType;
 	label: string;
 	value: string;
 	masked?: boolean;
+	disabledReason?: string;
 	onEdit: () => void;
 }) {
 	return (
 		<div className="flex items-center justify-between gap-4 rounded-lg border border-border/60 bg-card/40 px-4 py-3 transition-colors hover:bg-card/60">
-			<div className="flex items-center gap-3 min-w-0">
+			<div className="flex min-w-0 items-center gap-3">
 				<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-accent">
 					<Icon className="size-4 text-muted-foreground" />
 				</div>
@@ -153,16 +156,22 @@ function CredRow({
 					</p>
 				</div>
 			</div>
-			<Tooltip content={`Edit ${label.toLowerCase()}`} side="left">
-				<Button
-					variant="ghost"
-					size="icon"
-					className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
-					onClick={onEdit}
-					aria-label={`Edit ${label}`}
-				>
-					<Pencil className="size-3.5" />
-				</Button>
+			<Tooltip
+				content={disabledReason ?? `Edit ${label.toLowerCase()}`}
+				side="left"
+			>
+				<span>
+					<Button
+						variant="ghost"
+						size="icon"
+						className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+						onClick={onEdit}
+						disabled={!!disabledReason}
+						aria-label={`Edit ${label}`}
+					>
+						<Pencil className="size-3.5" />
+					</Button>
+				</span>
 			</Tooltip>
 		</div>
 	);
@@ -193,6 +202,7 @@ function ChangeUsernameForm({
 	onOpenChange: (v: boolean) => void;
 }) {
 	const { user, refresh } = useAuth();
+	const hasPassword = user?.has_password ?? true;
 	const [username, setUsername] = useState(user?.username ?? "");
 	const [currentPassword, setCurrentPassword] = useState("");
 	const [submitting, setSubmitting] = useState(false);
@@ -208,9 +218,9 @@ function ChangeUsernameForm({
 		setSubmitting(true);
 		try {
 			await accountService.changeCredentials({
-				current_password: currentPassword,
+				...(hasPassword ? { current_password: currentPassword } : {}),
 				new_username: username.trim(),
-				new_password: currentPassword,
+				new_password: "",
 			});
 			await refresh();
 			toast.success("Username updated");
@@ -229,21 +239,123 @@ function ChangeUsernameForm({
 				<Input
 					id="cun-new"
 					autoComplete="username"
+					spellCheck={false}
+					autoCapitalize="none"
+					autoCorrect="off"
 					value={username}
 					onChange={(e) => setUsername(e.target.value)}
 					required
 				/>
 			</div>
+			{hasPassword && (
+				<div className="space-y-1.5">
+					<Label htmlFor="cun-pw">Current password (to confirm)</Label>
+					<PasswordInput
+						id="cun-pw"
+						autoComplete="current-password"
+						value={currentPassword}
+						onChange={(e) => setCurrentPassword(e.target.value)}
+						required
+					/>
+				</div>
+			)}
+			{error && <ErrorMsg message={error} />}
+			<div className="flex justify-end gap-2 pt-1">
+				<Button
+					type="button"
+					variant="ghost"
+					onClick={() => onOpenChange(false)}
+				>
+					Cancel
+				</Button>
+				<Button type="submit" loading={submitting}>
+					Save
+				</Button>
+			</div>
+		</form>
+	);
+}
+
+// ---------------------------------------------------------------------------
+// Change Email sub-modal
+// ---------------------------------------------------------------------------
+
+function ChangeEmailModal({
+	open,
+	onOpenChange,
+}: {
+	open: boolean;
+	onOpenChange: (v: boolean) => void;
+}) {
+	return (
+		<SubModal open={open} onOpenChange={onOpenChange} title="Update Email">
+			<ChangeEmailForm onOpenChange={onOpenChange} />
+		</SubModal>
+	);
+}
+
+function ChangeEmailForm({
+	onOpenChange,
+}: {
+	onOpenChange: (v: boolean) => void;
+}) {
+	const { user, refresh } = useAuth();
+	const hasPassword = user?.has_password ?? true;
+	const [email, setEmail] = useState(user?.email ?? "");
+	const [currentPassword, setCurrentPassword] = useState("");
+	const [submitting, setSubmitting] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+
+	const handleSubmit = async (e: React.FormEvent) => {
+		e.preventDefault();
+		setError(null);
+		setSubmitting(true);
+		try {
+			await accountService.updateEmail({
+				email: email.trim(),
+				...(hasPassword ? { current_password: currentPassword } : {}),
+			});
+			await refresh();
+			toast.success(email.trim() ? "Email updated" : "Email cleared");
+			onOpenChange(false);
+		} catch (err) {
+			setError(errorMessage(err));
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	return (
+		<form onSubmit={handleSubmit} className="space-y-4">
 			<div className="space-y-1.5">
-				<Label htmlFor="cun-pw">Current password (to confirm)</Label>
-				<PasswordInput
-					id="cun-pw"
-					autoComplete="current-password"
-					value={currentPassword}
-					onChange={(e) => setCurrentPassword(e.target.value)}
-					required
+				<Label htmlFor="cem-new">
+					Email address{" "}
+					<span className="font-normal text-muted-foreground">
+						(leave blank to clear)
+					</span>
+				</Label>
+				<Input
+					id="cem-new"
+					type="email"
+					autoComplete="email"
+					spellCheck={false}
+					placeholder="you@example.com"
+					value={email}
+					onChange={(e) => setEmail(e.target.value)}
 				/>
 			</div>
+			{hasPassword && (
+				<div className="space-y-1.5">
+					<Label htmlFor="cem-pw">Current password (to confirm)</Label>
+					<PasswordInput
+						id="cem-pw"
+						autoComplete="current-password"
+						value={currentPassword}
+						onChange={(e) => setCurrentPassword(e.target.value)}
+						required
+					/>
+				</div>
+			)}
 			{error && <ErrorMsg message={error} />}
 			<div className="flex justify-end gap-2 pt-1">
 				<Button
@@ -269,22 +381,33 @@ const MIN_PW = 12;
 
 function ChangePasswordModal({
 	open,
+	hasPassword,
 	onOpenChange,
 }: {
 	open: boolean;
+	hasPassword: boolean;
 	onOpenChange: (v: boolean) => void;
 }) {
 	return (
-		<SubModal open={open} onOpenChange={onOpenChange} title="Change Password">
+		<SubModal
+			open={open}
+			onOpenChange={onOpenChange}
+			title={hasPassword ? "Change Password" : "Set Password"}
+		>
 			{/* Mounted only while open, so the form starts blank every time. */}
-			<ChangePasswordForm onOpenChange={onOpenChange} />
+			<ChangePasswordForm
+				hasPassword={hasPassword}
+				onOpenChange={onOpenChange}
+			/>
 		</SubModal>
 	);
 }
 
 function ChangePasswordForm({
+	hasPassword,
 	onOpenChange,
 }: {
+	hasPassword: boolean;
 	onOpenChange: (v: boolean) => void;
 }) {
 	const { user, refresh } = useAuth();
@@ -308,12 +431,12 @@ function ChangePasswordForm({
 		setSubmitting(true);
 		try {
 			await accountService.changeCredentials({
-				current_password: cur,
+				...(hasPassword ? { current_password: cur } : {}),
 				new_username: user?.username ?? "",
 				new_password: next,
 			});
 			await refresh();
-			toast.success("Password updated", {
+			toast.success(hasPassword ? "Password updated" : "Password set", {
 				description: "Other sessions were signed out.",
 			});
 			onOpenChange(false);
@@ -326,16 +449,18 @@ function ChangePasswordForm({
 
 	return (
 		<form onSubmit={handleSubmit} className="space-y-4">
-			<div className="space-y-1.5">
-				<Label htmlFor="cpw-cur">Current password</Label>
-				<PasswordInput
-					id="cpw-cur"
-					autoComplete="current-password"
-					value={cur}
-					onChange={(e) => setCur(e.target.value)}
-					required
-				/>
-			</div>
+			{hasPassword && (
+				<div className="space-y-1.5">
+					<Label htmlFor="cpw-cur">Current password</Label>
+					<PasswordInput
+						id="cpw-cur"
+						autoComplete="current-password"
+						value={cur}
+						onChange={(e) => setCur(e.target.value)}
+						required
+					/>
+				</div>
+			)}
 			<div className="space-y-1.5">
 				<Label htmlFor="cpw-new">New password</Label>
 				<PasswordInput
@@ -711,7 +836,9 @@ function ProfileTab() {
 
 function AccountTab() {
 	const { user } = useAuth();
+	const hasPassword = user?.has_password ?? true;
 	const [usernameOpen, setUsernameOpen] = useState(false);
+	const [emailOpen, setEmailOpen] = useState(false);
 	const [passwordOpen, setPasswordOpen] = useState(false);
 
 	return (
@@ -733,15 +860,31 @@ function AccountTab() {
 					onEdit={() => setUsernameOpen(true)}
 				/>
 				<CredRow
+					icon={Mail}
+					label="Email"
+					value={user?.email || "Not set"}
+					disabledReason={
+						user?.email_managed_by_oauth
+							? "Email is managed by your connected OAuth provider"
+							: undefined
+					}
+					onEdit={() => setEmailOpen(true)}
+				/>
+				<CredRow
 					icon={KeyRound}
 					label="Password"
-					value="hidden"
-					masked
+					value={hasPassword ? "hidden" : "Not set"}
+					masked={hasPassword}
 					onEdit={() => setPasswordOpen(true)}
 				/>
 			</div>
 			<ChangeUsernameModal open={usernameOpen} onOpenChange={setUsernameOpen} />
-			<ChangePasswordModal open={passwordOpen} onOpenChange={setPasswordOpen} />
+			<ChangeEmailModal open={emailOpen} onOpenChange={setEmailOpen} />
+			<ChangePasswordModal
+				open={passwordOpen}
+				hasPassword={hasPassword}
+				onOpenChange={setPasswordOpen}
+			/>
 		</>
 	);
 }
@@ -818,6 +961,8 @@ function DangerConfirmModal({
 	title,
 	description,
 	confirmLabel,
+	hasPassword,
+	confirmPhrase,
 	onConfirm,
 }: {
 	open: boolean;
@@ -825,7 +970,9 @@ function DangerConfirmModal({
 	title: string;
 	description: string;
 	confirmLabel: string;
-	onConfirm: (password: string) => Promise<void>;
+	hasPassword: boolean;
+	confirmPhrase: string;
+	onConfirm: (value: string) => Promise<void>;
 }) {
 	return (
 		<SubModal open={open} onOpenChange={onOpenChange} title={title}>
@@ -833,6 +980,8 @@ function DangerConfirmModal({
 			<DangerConfirmForm
 				description={description}
 				confirmLabel={confirmLabel}
+				hasPassword={hasPassword}
+				confirmPhrase={confirmPhrase}
 				onConfirm={onConfirm}
 				onOpenChange={onOpenChange}
 			/>
@@ -843,28 +992,36 @@ function DangerConfirmModal({
 function DangerConfirmForm({
 	description,
 	confirmLabel,
+	hasPassword,
+	confirmPhrase,
 	onConfirm,
 	onOpenChange,
 }: {
 	description: string;
 	confirmLabel: string;
-	onConfirm: (password: string) => Promise<void>;
+	hasPassword: boolean;
+	confirmPhrase: string;
+	onConfirm: (value: string) => Promise<void>;
 	onOpenChange: (v: boolean) => void;
 }) {
-	const [pw, setPw] = useState("");
+	const [val, setVal] = useState("");
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		if (!pw) {
+		if (hasPassword && !val) {
 			setError("Password is required.");
+			return;
+		}
+		if (!hasPassword && val.trim() !== confirmPhrase) {
+			setError(`Type ${confirmPhrase} to confirm.`);
 			return;
 		}
 		setSubmitting(true);
 		setError(null);
 		try {
-			await onConfirm(pw);
+			await onConfirm(val.trim());
 		} catch (err) {
 			setError(errorMessage(err));
 		} finally {
@@ -876,18 +1033,37 @@ function DangerConfirmForm({
 		<>
 			<p className="mb-4 text-sm text-muted-foreground">{description}</p>
 			<form onSubmit={handleSubmit} className="space-y-4">
-				<div className="space-y-1.5">
-					<Label htmlFor="danger-pw">
-						Enter your current password to confirm
-					</Label>
-					<PasswordInput
-						id="danger-pw"
-						autoComplete="current-password"
-						value={pw}
-						onChange={(e) => setPw(e.target.value)}
-						required
-					/>
-				</div>
+				{hasPassword ? (
+					<div className="space-y-1.5">
+						<Label htmlFor="danger-pw">
+							Enter your current password to confirm
+						</Label>
+						<PasswordInput
+							id="danger-pw"
+							autoComplete="current-password"
+							value={val}
+							onChange={(e) => setVal(e.target.value)}
+							required
+						/>
+					</div>
+				) : (
+					<div className="space-y-1.5">
+						<Label htmlFor="danger-confirm">
+							Type <span className="font-mono font-bold">{confirmPhrase}</span>{" "}
+							to confirm
+						</Label>
+						<Input
+							id="danger-confirm"
+							spellCheck={false}
+							autoCapitalize="characters"
+							autoComplete="off"
+							placeholder={confirmPhrase}
+							value={val}
+							onChange={(e) => setVal(e.target.value)}
+							required
+						/>
+					</div>
+				)}
 				{error && <ErrorMsg message={error} />}
 				<div className="flex justify-end gap-2 pt-1">
 					<Button
@@ -900,6 +1076,7 @@ function DangerConfirmForm({
 					<Button
 						type="submit"
 						loading={submitting}
+						disabled={!hasPassword && val.trim() !== confirmPhrase}
 						className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
 					>
 						{confirmLabel}
@@ -911,14 +1088,17 @@ function DangerConfirmForm({
 }
 
 function DangerZoneTab() {
-	const { logout } = useAuth();
+	const { user, logout } = useAuth();
+	const hasPassword = user?.has_password ?? true;
 	const navigate = useNavigate();
 	const qc = useQueryClient();
 	const [resetOpen, setResetOpen] = useState(false);
 	const [deleteOpen, setDeleteOpen] = useState(false);
 
-	const handleReset = async (password: string) => {
-		await accountService.resetAccount(password);
+	const handleReset = async (value: string) => {
+		await accountService.resetAccount(
+			hasPassword ? { current_password: value } : { confirm: value },
+		);
 		await qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
 		toast.success("Account reset", {
 			description: "All files and folders have been deleted.",
@@ -926,8 +1106,10 @@ function DangerZoneTab() {
 		setResetOpen(false);
 	};
 
-	const handleDelete = async (password: string) => {
-		await accountService.deleteAccount(password);
+	const handleDelete = async (value: string) => {
+		await accountService.deleteAccount(
+			hasPassword ? { current_password: value } : { confirm: value },
+		);
 		toast.success("Account deleted");
 		await logout();
 		navigate("/login", { replace: true });
@@ -988,6 +1170,8 @@ function DangerZoneTab() {
 				title="Reset account data"
 				description="This will permanently delete ALL your files, folders, share links, and API keys. Your account stays active. This cannot be undone."
 				confirmLabel="Yes, reset everything"
+				hasPassword={hasPassword}
+				confirmPhrase="RESET"
 				onConfirm={handleReset}
 			/>
 			<DangerConfirmModal
@@ -996,6 +1180,8 @@ function DangerZoneTab() {
 				title="Delete account permanently"
 				description="This will delete your account, all your files, folders, links, and API keys. You will be logged out immediately. This cannot be undone."
 				confirmLabel="Yes, delete my account"
+				hasPassword={hasPassword}
+				confirmPhrase="DELETE"
 				onConfirm={handleDelete}
 			/>
 		</div>
@@ -1042,7 +1228,8 @@ const SESSIONS_KEY = ["auth", "sessions"];
 function SessionsTab() {
 	const qc = useQueryClient();
 	const navigate = useNavigate();
-	const { logout } = useAuth();
+	const { user, logout } = useAuth();
+	const hasPassword = user?.has_password ?? true;
 	const { data: sessions, isLoading } = useQuery({
 		queryKey: SESSIONS_KEY,
 		queryFn: () =>
@@ -1058,12 +1245,12 @@ function SessionsTab() {
 
 	const handleRevokeOne = async (e: React.FormEvent) => {
 		e.preventDefault();
-		if (!revokeTarget || !pw) return;
+		if (!revokeTarget || (hasPassword && !pw)) return;
 		setSubmitting(true);
 		setError(null);
 		try {
 			await api.delete(`/auth/sessions/${revokeTarget}`, {
-				json: { current_password: pw },
+				json: hasPassword ? { current_password: pw } : {},
 			});
 			toast.success("Session revoked");
 			setRevokeTarget(null);
@@ -1078,14 +1265,16 @@ function SessionsTab() {
 
 	const handleRevokeAll = async (e: React.FormEvent) => {
 		e.preventDefault();
-		if (!pw) {
+		if (hasPassword && !pw) {
 			setError("Password is required.");
 			return;
 		}
 		setSubmitting(true);
 		setError(null);
 		try {
-			await api.delete("/auth/sessions", { json: { current_password: pw } });
+			await api.delete("/auth/sessions", {
+				json: hasPassword ? { current_password: pw } : {},
+			});
 			toast.success("All sessions revoked");
 			await logout();
 			navigate("/login", { replace: true });
@@ -1191,17 +1380,22 @@ function SessionsTab() {
 			>
 				<form onSubmit={handleRevokeOne} className="space-y-4">
 					<p className="text-sm text-muted-foreground">
-						Enter your password to sign out this session.
+						{hasPassword
+							? "Enter your password to sign out this session."
+							: "Sign out this session immediately?"}
 					</p>
-					<div className="space-y-1.5">
-						<Label>Current password</Label>
-						<PasswordInput
-							value={pw}
-							onChange={(e) => setPw(e.target.value)}
-							autoComplete="current-password"
-							required
-						/>
-					</div>
+					{hasPassword && (
+						<div className="space-y-1.5">
+							<Label htmlFor="revoke-one-pw">Current password</Label>
+							<PasswordInput
+								id="revoke-one-pw"
+								value={pw}
+								onChange={(e) => setPw(e.target.value)}
+								autoComplete="current-password"
+								required
+							/>
+						</div>
+					)}
 					{error && <ErrorMsg message={error} />}
 					<div className="flex justify-end gap-2">
 						<Button type="button" variant="ghost" onClick={closeRevoke}>
@@ -1221,15 +1415,18 @@ function SessionsTab() {
 						<p className="text-sm font-medium text-foreground">
 							Sign out of all sessions
 						</p>
-						<div className="space-y-1.5">
-							<Label>Current password</Label>
-							<PasswordInput
-								value={pw}
-								onChange={(e) => setPw(e.target.value)}
-								autoComplete="current-password"
-								required
-							/>
-						</div>
+						{hasPassword && (
+							<div className="space-y-1.5">
+								<Label htmlFor="revoke-all-pw">Current password</Label>
+								<PasswordInput
+									id="revoke-all-pw"
+									value={pw}
+									onChange={(e) => setPw(e.target.value)}
+									autoComplete="current-password"
+									required
+								/>
+							</div>
+						)}
 						{error && <ErrorMsg message={error} />}
 						<div className="flex justify-end gap-2">
 							<Button

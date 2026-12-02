@@ -16,7 +16,7 @@ type EnrollState =
 			otpauthUrl: string;
 			backupCodes: string[];
 	  }
-	| { step: "done" };
+	| { step: "done"; backupCodes: string[] };
 
 export function useTotpEnrollment(onEnrolled: () => void) {
 	const [state, setState] = useState<EnrollState>({ step: "idle" });
@@ -40,23 +40,24 @@ export function useTotpEnrollment(onEnrolled: () => void) {
 
 	const confirm = async (code: string, _label?: string) => {
 		if (state.step !== "secret-issued" && state.step !== "confirming") return;
+		const backupCodes = state.backupCodes;
 		setState({
 			step: "confirming",
 			secret: state.secret,
 			otpauthUrl: state.otpauthUrl,
-			backupCodes: state.backupCodes,
+			backupCodes,
 		});
 		setError(null);
 		try {
 			await mfaService.totpConfirm({ code });
-			setState({ step: "done" });
+			setState({ step: "done", backupCodes });
 			onEnrolled();
 		} catch (err) {
 			setState({
 				step: "secret-issued",
 				secret: state.secret,
 				otpauthUrl: state.otpauthUrl,
-				backupCodes: state.backupCodes,
+				backupCodes,
 			});
 			setError(errorMessage(err));
 		}

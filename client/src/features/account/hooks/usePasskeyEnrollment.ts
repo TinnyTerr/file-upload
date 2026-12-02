@@ -6,7 +6,7 @@ export function usePasskeyEnrollment(onEnrolled: () => void) {
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const register = async (currentPassword: string, label?: string) => {
+	const register = async (currentPassword?: string, label?: string) => {
 		setSubmitting(true);
 		setError(null);
 		try {

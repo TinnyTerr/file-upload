@@ -74,14 +74,14 @@ export const mfaService = {
 		return res;
 	},
 
-	remove: (id: string, current_password: string) =>
+	remove: (id: string, current_password?: string) =>
 		api.delete<{ status: string }>(`/account/mfa/${encodeURIComponent(id)}`, {
-			json: { current_password },
+			json: current_password ? { current_password } : {},
 		}),
 
-	passkeyRegister: async (current_password: string, label?: string) => {
+	passkeyRegister: async (current_password?: string, label?: string) => {
 		await api.post("/account/mfa/reauth", {
-			json: { current_password },
+			json: current_password ? { current_password } : {},
 		});
 		const res = await authClient.passkey.addPasskey({
 			name: label,
@@ -93,5 +93,30 @@ export const mfaService = {
 			);
 		}
 		return res.data;
+	},
+
+	linkDiscord: async (callbackURL: string) => {
+		const res = await authClient.linkSocial({
+			provider: "discord",
+			callbackURL,
+		});
+		if (res.error) {
+			throw new ApiError(
+				res.error.status || 400,
+				res.error.message || "Failed to link Discord",
+			);
+		}
+	},
+
+	unlinkDiscord: async (accountId: string) => {
+		const res = await authClient.unlinkAccount({
+			accountId,
+		});
+		if (res.error) {
+			throw new ApiError(
+				res.error.status || 400,
+				res.error.message || "Failed to unlink Discord",
+			);
+		}
 	},
 };
