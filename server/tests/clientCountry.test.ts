@@ -122,7 +122,7 @@ describe("persistence", () => {
 			countryCode: "T1",
 		});
 		const row = h.db.get<{ country_code: string | null }>(
-			"SELECT country_code FROM sessions WHERE user_id = $id",
+			"SELECT country_code FROM auth_sessions WHERE user_id = $id",
 			{ $id: user.id },
 		);
 		expect(row?.country_code).toBe("T1");
@@ -133,7 +133,7 @@ describe("persistence", () => {
 		const user = await makeUser(h.db, "bob");
 		h.state.sessionManager.create(h.db, user.id, { ip: "10.0.0.1" });
 		const row = h.db.get<{ country_code: string | null }>(
-			"SELECT country_code FROM sessions WHERE user_id = $id",
+			"SELECT country_code FROM auth_sessions WHERE user_id = $id",
 			{ $id: user.id },
 		);
 		expect(row?.country_code).toBeNull();

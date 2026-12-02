@@ -1,8 +1,6 @@
-import type {
-	AuthenticationResponseJSON,
-	PublicKeyCredentialRequestOptionsJSON,
-} from "@simplewebauthn/browser";
-import { api, setCsrfToken } from "@/config/api";
+import { ApiError, api, getCsrfToken, setCsrfToken } from "@/config/api";
+import type { CurrentUser } from "@/features/account/types";
+import { authClient } from "@/lib/authClient";
 
 export interface SessionResponse {
 	csrf_token: string;
@@ -12,7 +10,6 @@ export interface SessionResponse {
 
 export interface MfaRequiredResponse {
 	status: "mfa_required";
-	mfa_ticket: string;
 	methods: ("totp" | "webauthn")[];
 }
 
@@ -22,18 +19,76 @@ export function isMfaRequired(res: LoginResponse): res is MfaRequiredResponse {
 	return (res as MfaRequiredResponse).status === "mfa_required";
 }
 
-function landSession(res: SessionResponse): SessionResponse {
-	setCsrfToken(res.csrf_token);
-	return res;
+interface BetterAuthSignInResult {
+	twoFactorRedirect?: boolean;
+	twoFactorMethods?: string[];
+	token?: string;
+}
+
+async function hydrateSessionState(): Promise<SessionResponse> {
+	try {
+		const me = await api.get<CurrentUser>("/account/me");
+		let forceMfa = false;
+		if (me.role === "master") {
+			try {
+				const mfa = await api.get<{ credentials: unknown[] }>("/account/mfa");
+				forceMfa = mfa.credentials.length === 0;
+			} catch {
+				// Non-fatal; RequireAuth still enforces hard MFA requirements.
+			}
+		}
+		return {
+			csrf_token: getCsrfToken() ?? "",
+			must_change_credentials: !!me.must_change_credentials,
+			force_mfa_enrollment: forceMfa,
+		};
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 403) {
+			const detail = typeof err.detail === "string" ? err.detail : "";
+			if (detail === "must change credentials") {
+				return {
+					csrf_token: getCsrfToken() ?? "",
+					must_change_credentials: true,
+					force_mfa_enrollment: false,
+				};
+			}
+			if (
+				detail === "mfa enrollment required" ||
+				detail === "passkey enrollment required"
+			) {
+				return {
+					csrf_token: getCsrfToken() ?? "",
+					must_change_credentials: false,
+					force_mfa_enrollment: true,
+				};
+			}
+		}
+		throw err;
+	}
 }
 
 export const authService = {
-	login: async (username: string, password: string, connId?: string) => {
-		const res = await api.post<LoginResponse>("/auth/login", {
-			json: { username, password, conn_id: connId },
-		});
-		if (isMfaRequired(res)) return res;
-		return landSession(res);
+	config: () => api.get<{ discord_enabled: boolean }>("/auth/config"),
+
+	login: async (
+		identifier: string,
+		password: string,
+	): Promise<LoginResponse> => {
+		const trimmed = identifier.trim();
+		const res = trimmed.includes("@")
+			? await api.post<BetterAuthSignInResult>("/auth/sign-in/email", {
+					json: { email: trimmed, password },
+				})
+			: await api.post<BetterAuthSignInResult>("/auth/sign-in/username", {
+					json: { username: trimmed, password },
+				});
+		if (res?.twoFactorRedirect) {
+			return {
+				status: "mfa_required",
+				methods: ["totp", "webauthn"],
+			};
+		}
+		return hydrateSessionState();
 	},
 
 	logout: async () => {
@@ -44,31 +99,41 @@ export const authService = {
 		}
 	},
 
-	wsToken: () =>
-		api.get<{ conn_id: string; expires_in: number }>("/auth/ws-token"),
-
-	verifyTotp: async (mfaTicket: string, code: string, connId?: string) => {
-		const res = await api.post<SessionResponse>("/auth/totp/verify-login", {
-			json: { mfa_ticket: mfaTicket, code, conn_id: connId },
-		});
-		return landSession(res);
+	verifyTotp: async (code: string): Promise<SessionResponse> => {
+		const trimmed = code.trim();
+		if (/^\d{6}$/.test(trimmed)) {
+			await api.post("/auth/two-factor/verify-totp", {
+				json: { code: trimmed },
+			});
+		} else {
+			await api.post("/auth/two-factor/verify-backup-code", {
+				json: { code: trimmed },
+			});
+		}
+		return hydrateSessionState();
 	},
 
-	webauthnLoginStart: (connId?: string) =>
-		api.post<{
-			options: PublicKeyCredentialRequestOptionsJSON;
-			conn_id: string;
-		}>("/auth/webauthn/login/start", {
-			json: { conn_id: connId },
-		}),
+	loginWithPasskey: async (): Promise<SessionResponse> => {
+		const res = await authClient.signIn.passkey();
+		if (res.error) {
+			throw new ApiError(
+				res.error.status || 401,
+				res.error.message || "Passkey authentication failed",
+			);
+		}
+		return hydrateSessionState();
+	},
 
-	webauthnLoginFinish: async (
-		connId: string,
-		response: AuthenticationResponseJSON,
-	) => {
-		const res = await api.post<SessionResponse>("/auth/webauthn/login/finish", {
-			json: { conn_id: connId, response },
+	loginWithDiscord: async (callbackURL: string): Promise<void> => {
+		const res = await authClient.signIn.social({
+			provider: "discord",
+			callbackURL,
 		});
-		return landSession(res);
+		if (res.error) {
+			throw new ApiError(
+				res.error.status || 400,
+				res.error.message || "Discord sign-in failed",
+			);
+		}
 	},
 };

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Fingerprint, LogIn } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,13 +12,24 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLogin } from "../hooks/useLogin";
-import { useLoginConnection } from "../hooks/useLoginConnection";
+import { authService } from "../services/authService";
 import { SecondFactorStep } from "./SecondFactorStep";
 
 export function LoginPage() {
-	const { connId } = useLoginConnection();
-	const { state, error, login, verifyOtp, loginWithPasskey, submitting } =
-		useLogin(connId);
+	const {
+		state,
+		error,
+		login,
+		verifyOtp,
+		loginWithPasskey,
+		loginWithDiscord,
+		submitting,
+	} = useLogin();
+	const { data: authConfig } = useQuery({
+		queryKey: ["auth", "config"],
+		queryFn: authService.config,
+		staleTime: 60_000,
+	});
 	const [username, setUsername] = useState("");
 	const [password, setPassword] = useState("");
 
@@ -31,8 +43,10 @@ export function LoginPage() {
 					<div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-xl bg-brand-gradient shadow-lg shadow-primary/30">
 						<LogIn className="size-6 text-white" />
 					</div>
-					<CardTitle className="text-xl">Welcome back</CardTitle>
-					<CardDescription>
+					<CardTitle id="signin-heading" className="text-xl">
+						Welcome back
+					</CardTitle>
+					<CardDescription id="signin-description">
 						{showSecondFactor
 							? "Confirm it's you to finish signing in"
 							: "Sign in to upload and manage your files"}
@@ -53,15 +67,21 @@ export function LoginPage() {
 								className="space-y-4"
 								onSubmit={(e) => {
 									e.preventDefault();
-									login(username, password);
+									void login(username, password);
 								}}
 							>
 								<div className="space-y-1.5">
-									<Label htmlFor="username">Username</Label>
+									<Label htmlFor="username">Username or email</Label>
 									<Input
 										id="username"
+										name="username"
 										autoFocus
+										spellCheck={false}
+										autoCapitalize="none"
+										autoCorrect="off"
 										autoComplete="username webauthn"
+										aria-describedby="signin-description"
+										enterKeyHint="next"
 										value={username}
 										onChange={(e) => setUsername(e.target.value)}
 										aria-invalid={!!error}
@@ -72,8 +92,10 @@ export function LoginPage() {
 									<Label htmlFor="password">Password</Label>
 									<Input
 										id="password"
+										name="password"
 										type="password"
 										autoComplete="current-password"
+										enterKeyHint="done"
 										value={password}
 										onChange={(e) => setPassword(e.target.value)}
 										aria-invalid={!!error}
@@ -102,15 +124,29 @@ export function LoginPage() {
 								</div>
 							</div>
 
-							<Button
-								type="button"
-								variant="outline"
-								className="w-full"
-								loading={state.step === "passkey_submitting"}
-								onClick={loginWithPasskey}
-							>
-								<Fingerprint className="size-4" /> Sign in with a passkey
-							</Button>
+							<div className="space-y-2">
+								<Button
+									type="button"
+									variant="outline"
+									className="w-full"
+									loading={state.step === "passkey_submitting"}
+									onClick={() => void loginWithPasskey()}
+								>
+									<Fingerprint className="size-4" /> Sign in with a passkey
+								</Button>
+
+								{authConfig?.discord_enabled && (
+									<Button
+										type="button"
+										variant="outline"
+										className="w-full"
+										loading={state.step === "discord_submitting"}
+										onClick={() => void loginWithDiscord()}
+									>
+										Sign in with Discord
+									</Button>
+								)}
+							</div>
 						</div>
 					)}
 				</CardContent>

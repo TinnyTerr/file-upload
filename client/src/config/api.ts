@@ -70,8 +70,16 @@ async function parseError(res: Response): Promise<ApiError> {
 	let detail: ErrorDetail = res.statusText || `HTTP ${res.status}`;
 	try {
 		const data = await res.json();
-		if (data && typeof data === "object" && "detail" in data)
-			detail = data.detail as ErrorDetail;
+		if (data && typeof data === "object") {
+			if ("detail" in data && data.detail !== undefined) {
+				detail = data.detail as ErrorDetail;
+			} else if (
+				"message" in data &&
+				typeof (data as { message?: unknown }).message === "string"
+			) {
+				detail = (data as { message: string }).message;
+			}
+		}
 	} catch {
 		/* non-JSON error body */
 	}
@@ -103,6 +111,9 @@ async function request<T>(
 		body: finalBody,
 		...rest,
 	});
+
+	const csrf = res.headers.get("X-CSRF-Token");
+	if (csrf) setCsrfToken(csrf);
 
 	if (!res.ok) throw await parseError(res);
 

@@ -22,13 +22,13 @@ describe("session prune", () => {
 	test("removes only expired rows and leaves live sessions untouched", async () => {
 		const live = h.signIn(user);
 		const dead = h.signIn(user);
-		const deadSid = present(
+		const deadToken = present(
 			dead.cookie.slice("fu_session=".length).split(".")[0],
 		);
 		h.db.run(
-			"UPDATE sessions SET expires_at = '2000-01-01T00:00:00.000Z' WHERE id = $id",
+			"UPDATE auth_sessions SET expires_at = '2000-01-01T00:00:00.000Z' WHERE token = $token",
 			{
-				$id: deadSid,
+				$token: deadToken,
 			},
 		);
 		expect(h.state.sessionManager.pruneExpired(h.db)).toBe(1);
