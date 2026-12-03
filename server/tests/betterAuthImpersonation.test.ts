@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { PASSWORD, postJson } from "./authHelpers.ts";
+import { postJson } from "./authHelpers.ts";
 import { type Harness, makeHarness, makeUser } from "./harness.ts";
 
 describe("Better Auth admin impersonation & ban", () => {

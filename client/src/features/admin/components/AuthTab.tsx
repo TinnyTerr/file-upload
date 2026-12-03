@@ -53,7 +53,7 @@ interface BetterAuthSession {
 }
 
 export function AuthTab() {
-	const { user: me, refreshMe } = useAuth();
+	const { user: me } = useAuth();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const [filter, setFilter] = useState("");
@@ -124,7 +124,6 @@ export function AuthTab() {
 		try {
 			const res = await authClient.admin.impersonateUser({ userId: u.id });
 			if (res.error) throw new Error(res.error.message);
-			await refreshMe();
 			await queryClient.invalidateQueries();
 			toast.success(`Now impersonating ${u.username ?? u.email ?? u.id}`);
 			navigate("/");
@@ -215,7 +214,7 @@ export function AuthTab() {
 						return (
 							<ListRow
 								key={u.id}
-								end={
+								trailing={
 									<div className="flex items-center gap-1">
 										<Tooltip content="Active sessions">
 											<Button
@@ -229,7 +228,9 @@ export function AuthTab() {
 										</Tooltip>
 										<Tooltip
 											content={
-												isSelf ? "You can't impersonate yourself" : "Impersonate"
+												isSelf
+													? "You can't impersonate yourself"
+													: "Impersonate"
 											}
 										>
 											<span>
@@ -289,7 +290,9 @@ export function AuthTab() {
 								</div>
 								<p className="text-xs text-muted-foreground">
 									{u.email ? `${u.email} · ` : ""}
-									{u.createdAt ? `joined ${formatDate(String(u.createdAt))}` : ""}
+									{u.createdAt
+										? `joined ${formatDate(String(u.createdAt))}`
+										: ""}
 									{u.banned && u.banReason ? ` · ${u.banReason}` : ""}
 								</p>
 							</ListRow>
@@ -336,7 +339,7 @@ export function AuthTab() {
 								{(sessionsQuery.data ?? []).map((s) => (
 									<ListRow
 										key={s.id}
-										end={
+										trailing={
 											<Button
 												variant="ghost"
 												size="icon"

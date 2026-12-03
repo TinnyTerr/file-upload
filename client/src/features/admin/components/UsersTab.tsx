@@ -37,7 +37,7 @@ export function UsersTab() {
 	const { list, remove } = useAdminUsers();
 	const { data: storage } = useStorageDetails();
 	const { confirm } = useDialogs();
-	const { user: me, refreshMe } = useAuth();
+	const { user: me } = useAuth();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const [impersonatingId, setImpersonatingId] = useState<number | null>(null);
@@ -162,16 +162,16 @@ export function UsersTab() {
 													onClick={async () => {
 														setImpersonatingId(u.id);
 														try {
-															const res = await authClient.admin.impersonateUser({
-																userId: String(u.id),
-															});
+															const res =
+																await authClient.admin.impersonateUser({
+																	userId: String(u.id),
+																});
 															if (res.error) {
 																toast.error(
 																	res.error.message || "Impersonation failed",
 																);
 																return;
 															}
-															await refreshMe();
 															await queryClient.invalidateQueries();
 															toast.success(`Now impersonating ${u.username}`);
 															navigate("/");

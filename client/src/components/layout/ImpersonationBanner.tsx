@@ -11,7 +11,7 @@ import { authClient } from "@/lib/authClient";
  * another user via Better Auth's admin plugin.
  */
 export function ImpersonationBanner() {
-	const { user, refreshMe } = useAuth();
+	const { user } = useAuth();
 	const queryClient = useQueryClient();
 	const [stopping, setStopping] = useState(false);
 
@@ -39,7 +39,6 @@ export function ImpersonationBanner() {
 				toast.error(res.error.message || "Failed to stop impersonating");
 				return;
 			}
-			await refreshMe();
 			await queryClient.invalidateQueries();
 			toast.success("Returned to your admin session");
 		} catch (err) {
@@ -59,7 +58,8 @@ export function ImpersonationBanner() {
 			<div className="flex items-center gap-2 font-medium">
 				<UserCheck className="size-4 text-amber-400" />
 				<span>
-					Impersonating <strong className="font-semibold">{user.username}</strong>
+					Impersonating{" "}
+					<strong className="font-semibold">{user.username}</strong>
 				</span>
 			</div>
 			<Button
