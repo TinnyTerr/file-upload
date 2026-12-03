@@ -18,11 +18,11 @@
 		"doctor": "npx react-doctor@latest"
 	},
 	"dependencies": {
-		"@biomejs/biome": "^2.5.6"
+		"@biomejs/biome": "^2.6.10"
 	},
 	"devDependencies": {
-		"@types/node": "^26.6.6",
-		"knip": "^6.48.0",
+		"@types/node": "^26.6.11",
+		"knip": "^6.51.0",
 		"typescript": "^7.0.2"
 	}
 }
