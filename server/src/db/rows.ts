@@ -79,22 +79,6 @@ export function publicUserEmail(
 	return user.email;
 }
 
-export interface CredentialRow {
-	id: number;
-	user_id: number;
-	kind: string;
-	secret_blob: Uint8Array | null;
-	webauthn_id: string | null;
-	webauthn_public_key: Uint8Array | null;
-	sign_count: number;
-	label: string | null;
-	transports: string | null;
-	created_at: string;
-	updated_at: string | null;
-	/** Last accepted 30 s step for a TOTP credential; null until first use. */
-	totp_last_step: number | null;
-}
-
 export interface PermissionRow {
 	id: number;
 	/** Cluster-wide identity (cluster/identity.ts). NULL only on a row that
