@@ -1,5 +1,16 @@
-import { Pencil, Search, Shield, Trash2, UserPlus, Users } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+	Pencil,
+	Search,
+	Shield,
+	Trash2,
+	UserCheck,
+	UserPlus,
+	Users,
+} from "lucide-react";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,6 +22,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { PERMISSION_FLAGS } from "@/config/permissions";
 import { useAuth } from "@/features/auth/hooks/auth";
+import { authClient } from "@/lib/authClient";
 import { formatBytes, percent } from "@/lib/bytes";
 import { present } from "@/lib/present";
 import { formatDate } from "@/lib/time";
@@ -25,7 +37,10 @@ export function UsersTab() {
 	const { list, remove } = useAdminUsers();
 	const { data: storage } = useStorageDetails();
 	const { confirm } = useDialogs();
-	const { user: me } = useAuth();
+	const { user: me, refreshMe } = useAuth();
+	const queryClient = useQueryClient();
+	const navigate = useNavigate();
+	const [impersonatingId, setImpersonatingId] = useState<number | null>(null);
 	const [filter, setFilter] = useState("");
 	const [formOpen, setFormOpen] = useState(false);
 	const [editing, setEditing] = useState<AdminUser | null>(null);
@@ -130,6 +145,51 @@ export function UsersTab() {
 												</>
 											)}
 										</div>
+										<Tooltip
+											content={
+												u.id === me?.id
+													? "You can't impersonate yourself"
+													: "Impersonate"
+											}
+										>
+											<span>
+												<Button
+													variant="ghost"
+													size="icon"
+													aria-label={`Impersonate ${u.username}`}
+													disabled={u.id === me?.id}
+													loading={impersonatingId === u.id}
+													onClick={async () => {
+														setImpersonatingId(u.id);
+														try {
+															const res = await authClient.admin.impersonateUser({
+																userId: String(u.id),
+															});
+															if (res.error) {
+																toast.error(
+																	res.error.message || "Impersonation failed",
+																);
+																return;
+															}
+															await refreshMe();
+															await queryClient.invalidateQueries();
+															toast.success(`Now impersonating ${u.username}`);
+															navigate("/");
+														} catch (err) {
+															toast.error(
+																err instanceof Error
+																	? err.message
+																	: "Impersonation failed",
+															);
+														} finally {
+															setImpersonatingId(null);
+														}
+													}}
+												>
+													<UserCheck />
+												</Button>
+											</span>
+										</Tooltip>
 										<Tooltip content="Edit">
 											<Button
 												variant="ghost"
