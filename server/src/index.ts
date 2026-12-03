@@ -66,17 +66,29 @@ const server = app.listen(port, () => {
 });
 setupWebSockets(server, state);
 
-process.on("unhandledRejection", handleError)
-process.on("uncaughtException", handleError)
-process.on("beforeExit", handleError)
-process.on('SIGINT', handleError)
-process.on("SIGTERM", handleError)
+process.on("unhandledRejection", handleError);
+process.on("uncaughtException", handleError);
+process.on("beforeExit", handleError);
+process.on("SIGINT", handleError);
+process.on("SIGTERM", handleError);
 
-function handleError(err: any) {
-	log.error(`server killed: ${err}`);
+let shuttingDown = false;
+function handleError(reason: unknown) {
+	// Several of these can fire for one shutdown (SIGINT then beforeExit, or a
+	// rejection during teardown) -- only the first one tears down.
+	if (shuttingDown) return;
+	shuttingDown = true;
+	log.error(
+		`server killed: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`,
+	);
 	firehoseConsumer.stop();
 	state.eventWriter.stop();
-	state.db.close()
-	server.close(() => process.exit());
-	db.close();
+	server.close(() => {
+		// `state.db` is the same handle as `db`; close it exactly once, after
+		// in-flight requests have drained.
+		db.close();
+		process.exit();
+	});
+	// Keep-alive sockets can hold server.close() open indefinitely.
+	setTimeout(() => process.exit(1), 10_000).unref();
 }
