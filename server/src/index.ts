@@ -9,6 +9,7 @@ import { configValue, environmentKeys, loadSettings } from "./config.ts";
 import { createDb } from "./db/index.ts";
 import { startBackendWorkers } from "./jobs/scheduler.ts";
 import { getLogger } from "./logging.ts";
+import { migrateLegacyTotp } from "./security/legacyTotp.ts";
 import { setupWebSockets } from "./ws.ts";
 
 const log = getLogger("app.main");
@@ -36,6 +37,12 @@ const db = createDb(settings.databaseUrl);
 const state = createAppState(settings, db);
 
 await ensureMaster(db);
+// Pre-Better-Auth authenticator apps -> auth_two_factor (idempotent).
+await migrateLegacyTotp(state).catch((err) => {
+	log.error(
+		`legacy TOTP migration failed: ${err instanceof Error ? err.message : String(err)}`,
+	);
+});
 // Seed this node's election state (cluster/election.ts) from NODE_ROLE on
 // first ever boot; a no-op on every later boot since persisted role/epoch
 // always wins over env config. Must run before anything else (heartbeat,
