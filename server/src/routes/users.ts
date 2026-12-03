@@ -1,12 +1,17 @@
 import { Router } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
+import { newUid } from "../cluster/identity.ts";
 import {
 	type FileRow,
+	isSyntheticEmail,
 	nowIso,
 	type PermissionRow,
+	publicUserEmail,
+	syntheticEmailFor,
 	type UserRow,
 } from "../db/rows.ts";
+import { syncBetterAuthUser } from "../db/sqlite.ts";
 import { HttpError } from "../httpError.ts";
 import { getLogger } from "../logging.ts";
 import { asyncHandler } from "../middleware/asyncHandler.ts";
@@ -15,6 +20,7 @@ import { requireMaster } from "../middleware/deps.ts";
 import {
 	BOOL_FLAGS,
 	ensurePermissions,
+	hasMfaEnrolled,
 	type PermissionFlag,
 } from "../permissions.ts";
 import { present } from "../present.ts";
@@ -64,6 +70,8 @@ const MASTER_ALL_TRUE: PermissionFlag[] = [
 	"can_watch_media",
 ];
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 function serializePermissions(perm: PermissionRow) {
 	const out: Record<string, unknown> = {};
 	for (const flag of BOOL_FLAGS) out[flag] = !!perm[flag];
@@ -93,20 +101,22 @@ export function usersRouter(state: AppState): Router {
 					"SELECT * FROM permissions WHERE user_id = $id",
 					{ $id: u.id },
 				);
-				const mfaCount = present(
-					db.get<CountRow>(
-						"SELECT COUNT(*) as n FROM credentials WHERE user_id = $id",
+				const oauthProviders = db
+					.all<{ provider_id: string }>(
+						"SELECT DISTINCT provider_id FROM auth_accounts WHERE user_id = $id AND provider_id != 'credential'",
 						{ $id: u.id },
-					),
-				).n;
+					)
+					.map((r) => r.provider_id);
 				return {
 					id: u.id,
 					username: u.username,
+					email: publicUserEmail(u),
+					oauth_providers: oauthProviders,
 					role: u.role,
 					has_avatar: u.avatar_data !== null,
 					must_change_credentials: !!u.must_change_credentials,
 					mfa_required: !!u.mfa_required,
-					mfa_enrolled: mfaCount > 0,
+					mfa_enrolled: hasMfaEnrolled(db, u.id),
 					created_at: u.created_at,
 					permissions: perm ? serializePermissions(perm) : null,
 				};
@@ -122,10 +132,16 @@ export function usersRouter(state: AppState): Router {
 		asyncHandler(async (req, res) => {
 			const master = present(req.currentUser);
 			const body = req.body ?? {};
-			const username = String(body.username ?? "");
+			const username = String(body.username ?? "").trim();
 			const password = String(body.password ?? "");
 			const role = String(body.role ?? "user");
+			const rawEmail =
+				typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
+			if (!username) {
+				res.status(400).json({ detail: "username is required" });
+				return;
+			}
 			if (password.length < 12) {
 				res
 					.status(400)
@@ -144,17 +160,49 @@ export function usersRouter(state: AppState): Router {
 				res.status(409).json({ detail: "username taken" });
 				return;
 			}
+			const hasRealEmail = rawEmail.length > 0;
+			if (hasRealEmail) {
+				if (!EMAIL_RE.test(rawEmail) || isSyntheticEmail(rawEmail)) {
+					res.status(400).json({ detail: "invalid email address" });
+					return;
+				}
+				if (
+					db.get<{ id: number }>(
+						"SELECT id FROM users WHERE LOWER(email) = $e",
+						{ $e: rawEmail },
+					)
+				) {
+					res.status(409).json({ detail: "email already in use" });
+					return;
+				}
+			}
 
 			try {
 				// Hash before the insert so the row never exists with an empty
 				// password_hash -- Bun.password.verify("", ...) throws rather than
 				// returning false, which used to let a half-created row hang a login.
 				const passwordHash = await hashPassword(password);
+				const uid = newUid();
+				const now = nowIso();
+				const effectiveEmail = hasRealEmail ? rawEmail : syntheticEmailFor(uid);
 				db.transaction(() => {
 					db.run(
-						`INSERT INTO users (username, password_hash, role, must_change_credentials, created_at)
-           VALUES ($u, $hash, $role, 0, $now)`,
-						{ $u: username, $hash: passwordHash, $role: role, $now: nowIso() },
+						`INSERT INTO users (
+               uid, username, display_username, name, email, email_is_synthetic,
+               password_hash, role, must_change_credentials, created_at, updated_at
+             ) VALUES (
+               $uid, $u, $u, $u, $email, $synthetic,
+               $hash, $role, 0, $now, $now
+             )`,
+						{
+							$uid: uid,
+							$u: username,
+							$email: effectiveEmail,
+							$synthetic: hasRealEmail ? 0 : 1,
+							$hash: passwordHash,
+							$role: role,
+							$now: now,
+						},
 					);
 				});
 				const user = present(
@@ -162,6 +210,7 @@ export function usersRouter(state: AppState): Router {
 						$u: username,
 					}),
 				);
+				syncBetterAuthUser(db, user.id);
 
 				const _perm = ensurePermissions(db, user.id, {
 					master: role === "master",
@@ -211,6 +260,9 @@ export function usersRouter(state: AppState): Router {
 
 				const settings = ensureStorageSettings(db);
 				if (allocatedQuotaBytes(db) > settings.global_storage_quota_bytes) {
+					db.run("DELETE FROM auth_accounts WHERE user_id = $id", {
+						$id: user.id,
+					});
 					db.run("DELETE FROM permissions WHERE user_id = $id", {
 						$id: user.id,
 					});
@@ -277,13 +329,55 @@ export function usersRouter(state: AppState): Router {
 						res.status(409).json({ detail: "username taken" });
 						return;
 					}
-					db.run("UPDATE users SET username = $u WHERE id = $id", {
-						$u: username,
-						$id: user.id,
-					});
+					db.run(
+						"UPDATE users SET username = $u, display_username = $u, name = $u, updated_at = $now WHERE id = $id",
+						{
+							$u: username,
+							$now: nowIso(),
+							$id: user.id,
+						},
+					);
 					log.info(
 						`admin user rename target_user_id=${user.id} actor_id=${master.id}`,
 					);
+				}
+
+				if (body.email !== undefined) {
+					const rawEmail =
+						typeof body.email === "string"
+							? body.email.trim().toLowerCase()
+							: "";
+					if (!rawEmail) {
+						db.run(
+							"UPDATE users SET email = $email, email_is_synthetic = 1, email_verified = 0, updated_at = $now WHERE id = $id",
+							{
+								$email: syntheticEmailFor(user.uid ?? user.id),
+								$now: nowIso(),
+								$id: user.id,
+							},
+						);
+					} else {
+						if (!EMAIL_RE.test(rawEmail) || isSyntheticEmail(rawEmail)) {
+							res.status(400).json({ detail: "invalid email address" });
+							return;
+						}
+						const taken = db.get<{ id: number }>(
+							"SELECT id FROM users WHERE LOWER(email) = $e AND id != $id",
+							{ $e: rawEmail, $id: user.id },
+						);
+						if (taken) {
+							res.status(409).json({ detail: "email already in use" });
+							return;
+						}
+						db.run(
+							"UPDATE users SET email = $email, email_is_synthetic = 0, updated_at = $now WHERE id = $id",
+							{
+								$email: rawEmail,
+								$now: nowIso(),
+								$id: user.id,
+							},
+						);
+					}
 				}
 
 				if (body.password !== undefined && body.password !== null) {
@@ -295,8 +389,16 @@ export function usersRouter(state: AppState): Router {
 						return;
 					}
 					const hash = await hashPassword(password);
-					db.run("UPDATE users SET password_hash = $h WHERE id = $id", {
-						$h: hash,
+					db.run(
+						"UPDATE users SET password_hash = $h, updated_at = $now WHERE id = $id",
+						{
+							$h: hash,
+							$now: nowIso(),
+							$id: user.id,
+						},
+					);
+					syncBetterAuthUser(db, user.id);
+					db.run("DELETE FROM auth_sessions WHERE user_id = $id", {
 						$id: user.id,
 					});
 					db.run("DELETE FROM sessions WHERE user_id = $id", { $id: user.id });
@@ -366,6 +468,7 @@ export function usersRouter(state: AppState): Router {
 				res.json({
 					id: updated.id,
 					username: updated.username,
+					email: publicUserEmail(updated),
 					role: updated.role,
 					mfa_required: !!updated.mfa_required,
 				});
@@ -503,6 +606,18 @@ export function usersRouter(state: AppState): Router {
 				});
 				db.run("DELETE FROM api_keys WHERE owner_id = $id", { $id: userId });
 				db.run("DELETE FROM webhooks WHERE owner_id = $id", { $id: userId });
+				db.run("DELETE FROM auth_sessions WHERE user_id = $id", {
+					$id: userId,
+				});
+				db.run("DELETE FROM auth_accounts WHERE user_id = $id", {
+					$id: userId,
+				});
+				db.run("DELETE FROM auth_two_factor WHERE user_id = $id", {
+					$id: userId,
+				});
+				db.run("DELETE FROM auth_passkeys WHERE user_id = $id", {
+					$id: userId,
+				});
 				db.run("DELETE FROM sessions WHERE user_id = $id", { $id: userId });
 				db.run("DELETE FROM permissions WHERE user_id = $id", { $id: userId });
 				// PRAGMA foreign_keys = ON means any of these referencing the user

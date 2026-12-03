@@ -52,6 +52,7 @@ function UserForm({ onClose, editing }: Omit<Props, "open">) {
 	const { create, update } = useAdminUsers();
 	const isEdit = !!editing;
 	const [username, setUsername] = useState(editing?.username ?? "");
+	const [email, setEmail] = useState(editing?.email ?? "");
 	const [password, setPassword] = useState("");
 	const [confirmPassword, setConfirmPassword] = useState("");
 	const [role, setRole] = useState<string>(editing?.role ?? "user");
@@ -68,6 +69,7 @@ function UserForm({ onClose, editing }: Omit<Props, "open">) {
 			await update.mutateAsync({
 				id: editing.id,
 				username: username || undefined,
+				email: email.trim(),
 				password: password || undefined,
 				role,
 				mfa_required: mfaRequired,
@@ -75,6 +77,7 @@ function UserForm({ onClose, editing }: Omit<Props, "open">) {
 		} else {
 			await create.mutateAsync({
 				username,
+				...(email.trim() ? { email: email.trim() } : {}),
 				password,
 				role,
 				can_upload: canUpload,
@@ -104,8 +107,27 @@ function UserForm({ onClose, editing }: Omit<Props, "open">) {
 					<Label htmlFor="u-name">Username</Label>
 					<Input
 						id="u-name"
+						spellCheck={false}
+						autoCapitalize="none"
+						autoCorrect="off"
 						value={username}
 						onChange={(e) => setUsername(e.target.value)}
+					/>
+				</div>
+				<div className="space-y-1.5">
+					<Label htmlFor="u-email">
+						Email{" "}
+						<span className="font-normal text-muted-foreground">
+							(optional)
+						</span>
+					</Label>
+					<Input
+						id="u-email"
+						type="email"
+						spellCheck={false}
+						placeholder="user@example.com"
+						value={email}
+						onChange={(e) => setEmail(e.target.value)}
 					/>
 				</div>
 				<div className="space-y-1.5">

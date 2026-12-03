@@ -3,6 +3,7 @@ import { Outlet, useMatch } from "react-router-dom";
 import { cn } from "@/lib/cn";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { ImpersonationBanner } from "./ImpersonationBanner";
 import { DesktopSidebar } from "./Sidebar";
 
 const COLLAPSE_KEY = "fu_sidebar_collapsed";
@@ -34,6 +35,7 @@ export function AppShell() {
 				onToggle={() => setCollapsed((c) => !c)}
 			/>
 			<div className="flex min-w-0 flex-1 flex-col">
+				<ImpersonationBanner />
 				<Header />
 				<main
 					className={cn(

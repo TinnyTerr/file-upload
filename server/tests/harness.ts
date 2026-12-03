@@ -13,7 +13,7 @@ import { createApp } from "../src/app.ts";
 import { createAppState } from "../src/appState.ts";
 import type { Settings } from "../src/config.ts";
 import { nowIso, type UserRow } from "../src/db/rows.ts";
-import { createSqliteDb } from "../src/db/sqlite.ts";
+import { createSqliteDb, syncBetterAuthUser } from "../src/db/sqlite.ts";
 import type { Db } from "../src/db/types.ts";
 import { ensurePermissions } from "../src/permissions.ts";
 import { hashPassword } from "../src/security/passwords.ts";
@@ -43,8 +43,13 @@ export function testSettings(overrides: Partial<Settings> = {}): Settings {
 		qbittorrentPassword: "",
 		qbittorrentSavePath: "",
 		torrentContentPath: "",
+		qbittorrentSeeding: false,
+		qbittorrentSeedRatio: 1,
+		qbittorrentSeedMinutes: 10080,
 		realDebridApiKey: "",
 		realDebridEnabled: false,
+		discordClientId: "",
+		discordClientSecret: "",
 		...overrides,
 	};
 }
@@ -127,8 +132,11 @@ export async function makeUser(
 			$u: username,
 		}),
 	);
+	syncBetterAuthUser(db, user.id);
 	ensurePermissions(db, user.id, { master: role === "master" });
-	return user;
+	return present(
+		db.get<UserRow>("SELECT * FROM users WHERE id = $id", { $id: user.id }),
+	);
 }
 
 /** Inserts a folder directly, bypassing the create route's key ceremony. */

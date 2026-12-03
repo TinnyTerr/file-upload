@@ -1,16 +1,21 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Db } from "../db/types.ts";
 import { getLogger } from "../logging.ts";
+import { present } from "../present.ts";
 
 const log = getLogger("app.session");
 
 export const COOKIE_NAME = "fu_session";
 export const CSRF_HEADER = "x-csrf-token";
-const SESSION_TTL_SECONDS = 86400; // 24 hours
+export const SESSION_TTL_SECONDS = 86400 * 7; // 7 days (matches Better Auth default)
 
 export interface SessionRow {
+	/** Opaque session token (matches Better Auth's `session.token`). */
 	id: string;
+	/** Numeric PK in `auth_sessions`. */
+	row_id: number;
 	user_id: number;
+	token: string;
 	csrf_token: string;
 	created_at: string;
 	last_seen_at: string;
@@ -22,6 +27,20 @@ export interface SessionRow {
 	country_code: string | null;
 }
 
+interface RawAuthSessionRow {
+	id: number;
+	user_id: number;
+	token: string;
+	csrf_token: string;
+	expires_at: string;
+	ip_address: string | null;
+	user_agent: string | null;
+	country_code: string | null;
+	last_seen_at: string | null;
+	created_at: string;
+	updated_at: string;
+}
+
 function tokenUrlsafe(bytes: number): string {
 	return randomBytes(bytes).toString("base64url");
 }
@@ -30,27 +49,40 @@ function nowIso(): string {
 	return new Date().toISOString();
 }
 
-/** HMAC-SHA256 signed cookie: "<sid>.<sig>". Not itsdangerous-compatible
- * (fresh cutover, no need to read old Python-issued cookies) but the same
- * shape: cookie only carries an opaque signed id, the session row (incl.
- * csrf_token) lives server-side. */
-function sign(secretKey: string, sid: string): string {
-	const sig = createHmac("sha256", secretKey).update(sid).digest("base64url");
-	return `${sid}.${sig}`;
+/**
+ * Signs a session token using Better Auth's exact HMAC-SHA256 base64 cookie
+ * format (`<token>.<base64(hmac_sha256(secretKey, token))>`), so sessions
+ * minted by Better Auth and by `SessionManager.create` (e.g. test harness) are
+ * completely interchangeable across `auth.api.getSession` and `requireSession`.
+ */
+export function signSessionCookie(secretKey: string, token: string): string {
+	const sig = createHmac("sha256", secretKey).update(token).digest("base64");
+	return `${token}.${sig}`;
 }
 
-function unsign(secretKey: string, cookieValue: string): string | null {
-	const dot = cookieValue.lastIndexOf(".");
+export function unsignSessionCookie(
+	secretKey: string,
+	cookieValue: string,
+): string | null {
+	let decoded = cookieValue;
+	if (decoded.includes("%")) {
+		try {
+			decoded = decodeURIComponent(decoded);
+		} catch {
+			return null;
+		}
+	}
+	const dot = decoded.lastIndexOf(".");
 	if (dot === -1) return null;
-	const sid = cookieValue.slice(0, dot);
-	const sig = cookieValue.slice(dot + 1);
+	const token = decoded.slice(0, dot);
+	const sig = decoded.slice(dot + 1);
 	const expected = createHmac("sha256", secretKey)
-		.update(sid)
-		.digest("base64url");
+		.update(token)
+		.digest("base64");
 	const a = Buffer.from(sig);
 	const b = Buffer.from(expected);
 	if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-	return sid;
+	return token;
 }
 
 export class SessionManager {
@@ -67,97 +99,143 @@ export class SessionManager {
 			userAgent?: string | null;
 			countryCode?: string | null;
 		} = {},
-	): { cookieValue: string; csrfToken: string } {
-		const sid = tokenUrlsafe(32);
+	): { cookieValue: string; csrfToken: string; token: string } {
+		const token = tokenUrlsafe(24);
 		const csrfToken = tokenUrlsafe(32);
 		const now = nowIso();
 		const expiresAt = new Date(
 			Date.now() + SESSION_TTL_SECONDS * 1000,
 		).toISOString();
 		db.run(
-			`INSERT INTO sessions (id, user_id, csrf_token, created_at, last_seen_at, expires_at, ip_address, user_agent, country_code)
-       VALUES ($id, $userId, $csrfToken, $createdAt, $lastSeenAt, $expiresAt, $ip, $ua, $country)`,
+			`INSERT INTO auth_sessions (
+         user_id, token, csrf_token, created_at, updated_at, last_seen_at,
+         expires_at, ip_address, user_agent, country_code
+       ) VALUES (
+         $userId, $token, $csrfToken, $now, $now, $now,
+         $expiresAt, $ip, $ua, $country
+       )`,
 			{
-				$id: sid,
 				$userId: userId,
+				$token: token,
 				$csrfToken: csrfToken,
-				$createdAt: now,
-				$lastSeenAt: now,
+				$now: now,
 				$expiresAt: expiresAt,
 				$ip: opts.ip ?? null,
 				$ua: opts.userAgent ?? null,
 				$country: opts.countryCode ?? null,
 			},
 		);
-		return { cookieValue: sign(this.secretKey, sid), csrfToken };
+		return {
+			cookieValue: signSessionCookie(this.secretKey, token),
+			csrfToken,
+			token,
+		};
 	}
 
 	resolve(db: Db, cookieValue: string | undefined): SessionRow | null {
 		if (!cookieValue) return null;
-		const sid = unsign(this.secretKey, cookieValue);
-		if (!sid) {
+		const token = unsignSessionCookie(this.secretKey, cookieValue);
+		if (!token) {
 			log.warning("session cookie refused: signature does not verify");
 			return null;
 		}
-		const row = db.get<SessionRow>("SELECT * FROM sessions WHERE id = $id", {
-			$id: sid,
-		});
-		if (!row) {
+		const raw = db.get<RawAuthSessionRow>(
+			"SELECT * FROM auth_sessions WHERE token = $token",
+			{ $token: token },
+		);
+		if (!raw) {
 			log.info(
 				"session cookie refused: validly signed but no such session (revoked or pruned)",
 			);
 			return null;
 		}
-		if (new Date(row.expires_at).getTime() < Date.now()) {
+		if (new Date(raw.expires_at).getTime() < Date.now()) {
 			log.info(
-				`session cookie refused: session for user ${row.user_id} expired at ${row.expires_at}`,
+				`session cookie refused: session for user ${raw.user_id} expired at ${raw.expires_at}`,
 			);
 			return null;
 		}
 
-		// Throttled so an active session doesn't issue a write per request.
-		const lastSeenMs = new Date(row.last_seen_at).getTime();
+		let csrfToken = raw.csrf_token;
+		if (!csrfToken) {
+			csrfToken = tokenUrlsafe(32);
+			db.run("UPDATE auth_sessions SET csrf_token = $csrf WHERE id = $id", {
+				$csrf: csrfToken,
+				$id: raw.id,
+			});
+		}
+
+		let lastSeenAt = raw.last_seen_at || raw.updated_at || raw.created_at;
+		const lastSeenMs = new Date(lastSeenAt).getTime();
 		if (Date.now() - lastSeenMs > 60_000) {
 			const now = nowIso();
-			db.run("UPDATE sessions SET last_seen_at = $now WHERE id = $id", {
-				$now: now,
-				$id: sid,
-			});
-			row.last_seen_at = now;
+			db.run(
+				"UPDATE auth_sessions SET last_seen_at = $now, updated_at = $now WHERE id = $id",
+				{
+					$now: now,
+					$id: raw.id,
+				},
+			);
+			lastSeenAt = now;
 		}
-		return row;
+
+		return {
+			id: raw.token,
+			row_id: raw.id,
+			user_id: raw.user_id,
+			token: raw.token,
+			csrf_token: csrfToken,
+			created_at: raw.created_at,
+			last_seen_at: lastSeenAt,
+			expires_at: raw.expires_at,
+			ip_address: raw.ip_address,
+			user_agent: raw.user_agent,
+			country_code: raw.country_code,
+		};
 	}
 
-	/** Drops rows past `expires_at`. `resolve` already refuses them, so this
-	 * changes nothing a client can see -- it just stops the table growing by
-	 * one row per login forever. Returns the number removed. */
+	/** Drops expired rows across `auth_sessions`, `auth_verifications`, and legacy
+	 * `sessions`. Returns the number of expired session rows removed. */
 	pruneExpired(db: Db): number {
 		const now = nowIso();
-		const before = db.get<{ n: number }>(
-			"SELECT COUNT(*) AS n FROM sessions WHERE expires_at < $now",
-			{ $now: now },
-		)?.n;
+		const activeCount =
+			present(
+				db.get<{ n: number }>(
+					"SELECT COUNT(*) AS n FROM auth_sessions WHERE expires_at < $now",
+					{ $now: now },
+				),
+			).n +
+			present(
+				db.get<{ n: number }>(
+					"SELECT COUNT(*) AS n FROM sessions WHERE expires_at < $now",
+					{ $now: now },
+				),
+			).n;
+		db.run("DELETE FROM auth_sessions WHERE expires_at < $now", { $now: now });
+		db.run("DELETE FROM auth_verifications WHERE expires_at < $now", {
+			$now: now,
+		});
 		db.run("DELETE FROM sessions WHERE expires_at < $now", { $now: now });
-		return before ?? 0;
+		return activeCount;
 	}
 
 	destroy(db: Db, cookieValue: string | undefined): void {
 		if (!cookieValue) return;
-		const sid = unsign(this.secretKey, cookieValue);
-		if (!sid) return;
-		db.run("DELETE FROM sessions WHERE id = $id", { $id: sid });
+		const token = unsignSessionCookie(this.secretKey, cookieValue);
+		if (!token) return;
+		db.run("DELETE FROM auth_sessions WHERE token = $token", { $token: token });
 	}
 
 	cookieParams(): {
 		httpOnly: true;
-		sameSite: "strict";
+		sameSite: "lax";
 		secure: boolean;
 		maxAge: number;
 		path: string;
 	} {
 		return {
 			httpOnly: true,
-			sameSite: "strict",
+			sameSite: "lax",
 			secure: this.secure,
 			maxAge: SESSION_TTL_SECONDS * 1000,
 			path: "/",

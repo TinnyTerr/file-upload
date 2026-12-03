@@ -2,16 +2,27 @@ import busboy from "busboy";
 import { Router } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
-import type { FileRow, UserRow } from "../db/rows.ts";
+import {
+	type FileRow,
+	isSyntheticEmail,
+	nowIso,
+	publicUserEmail,
+	syntheticEmailFor,
+	type UserRow,
+} from "../db/rows.ts";
+import { syncBetterAuthUser } from "../db/sqlite.ts";
 import { asyncHandler } from "../middleware/asyncHandler.ts";
 import { clientIp, requireSession } from "../middleware/auth.ts";
 import { requireActiveUser } from "../middleware/deps.ts";
 import { ensurePermissions } from "../permissions.ts";
 import { present } from "../present.ts";
+import { isDiscordEnabled } from "../security/betterAuth.ts";
 import { requireCsrf } from "../security/csrf.ts";
-import { hashPassword, verifyPassword } from "../security/passwords.ts";
+import { hashPassword } from "../security/passwords.ts";
+import { COOKIE_NAME } from "../security/sessions.ts";
 import { releaseBlob, unlinkQueued } from "../storage/blobs.ts";
 import { deleteThumbnail } from "../storage/thumbnail.ts";
+import { userHasPassword, verifyUserPassword } from "./auth.ts";
 import { purgeOauthForUser } from "./oauth.ts";
 
 interface SumRow {
@@ -20,6 +31,11 @@ interface SumRow {
 interface IdRow {
 	id: number;
 }
+interface ProviderRow {
+	provider_id: string;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ALLOWED_AVATAR_TYPES = new Set([
 	"image/jpeg",
@@ -49,9 +65,17 @@ function sniffImageType(data: Buffer): string {
 	return "application/octet-stream";
 }
 
+function linkedOauthProviders(db: AppState["db"], userId: number): string[] {
+	return db
+		.all<ProviderRow>(
+			"SELECT DISTINCT provider_id FROM auth_accounts WHERE user_id = $id AND provider_id != 'credential'",
+			{ $id: userId },
+		)
+		.map((r) => r.provider_id);
+}
+
 /** Purges every file, directory, link, and API key owned by userId. Returns
- * physical paths to unlink after the surrounding transaction commits.
- * Mirrors app/routes/account.py::_purge_user_data. */
+ * physical paths to unlink after the surrounding transaction commits. */
 function purgeUserData(state: AppState, userId: number): Array<string | null> {
 	const { db } = state;
 	const paths: Array<string | null> = [];
@@ -136,19 +160,14 @@ function purgeUserData(state: AppState, userId: number): Array<string | null> {
 		$id: userId,
 	});
 	db.run("DELETE FROM api_keys WHERE owner_id = $id", { $id: userId });
-	// Torrent jobs are user data like everything else above, so this runs for
-	// both /account/reset and account deletion. Unlike credentials/permissions
-	// (see callers), there's no reason to keep it around across a reset.
 	db.run("DELETE FROM torrent_jobs WHERE owner_id = $id", { $id: userId });
-	// Play keys point at files that no longer exist after this, and they FK to
-	// users, so they have to go before the account row can be deleted.
 	db.run("DELETE FROM media_play_keys WHERE user_id = $id", { $id: userId });
 	purgeOauthForUser(state, userId);
 
 	return paths;
 }
 
-/** Mirrors app/routes/account.py -- mounted at /account. */
+/** Account self-service surface, mounted at /api/account. */
 export function accountRouter(state: AppState): Router {
 	const router = Router();
 	const { db } = state;
@@ -162,29 +181,32 @@ export function accountRouter(state: AppState): Router {
 				new_username: newUsername,
 				current_password: currentPassword,
 				new_password: newPassword,
+				email: providedEmail,
 			} = req.body ?? {};
-			if (typeof newPassword !== "string" || newPassword.length < 12) {
-				res.status(400).json({ detail: "new password too short" });
-				return;
-			}
-			// A missing/blank username would otherwise hit db.get/db.run with
-			// `undefined` (bun:sqlite throws) or silently rename the account to "".
-			const username =
-				typeof newUsername === "string" ? newUsername.trim() : "";
-			if (!username) {
-				res.status(400).json({ detail: "new username is required" });
-				return;
-			}
 			const sessionRow = present(req.sessionRow);
 			const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 				$id: sessionRow.user_id,
 			});
-			if (
-				!user ||
-				typeof currentPassword !== "string" ||
-				!(await verifyPassword(currentPassword, user.password_hash))
-			) {
-				res.status(401).json({ detail: "invalid current password" });
+			if (!user) {
+				res.status(401).json({ detail: "not authenticated" });
+				return;
+			}
+
+			const hasPw = userHasPassword(state, user.id);
+			if (hasPw) {
+				if (
+					typeof currentPassword !== "string" ||
+					!(await verifyUserPassword(state, user.id, currentPassword))
+				) {
+					res.status(401).json({ detail: "invalid current password" });
+					return;
+				}
+			}
+
+			const username =
+				typeof newUsername === "string" ? newUsername.trim() : user.username;
+			if (!username) {
+				res.status(400).json({ detail: "new username is required" });
 				return;
 			}
 			const existing = db.get<UserRow>(
@@ -195,19 +217,87 @@ export function accountRouter(state: AppState): Router {
 				res.status(409).json({ detail: "username taken" });
 				return;
 			}
+
+			let nextPasswordHash = user.password_hash;
+			const changingPassword =
+				typeof newPassword === "string" && newPassword.length > 0;
+			if (changingPassword || user.must_change_credentials) {
+				if (typeof newPassword !== "string" || newPassword.length < 12) {
+					res.status(400).json({ detail: "new password too short" });
+					return;
+				}
+				nextPasswordHash = await hashPassword(newPassword);
+			}
+
+			let nextEmail = user.email;
+			let nextSynthetic = user.email_is_synthetic;
+			if (providedEmail !== undefined) {
+				const oauthProviders = linkedOauthProviders(db, user.id);
+				const rawEmail =
+					typeof providedEmail === "string"
+						? providedEmail.trim().toLowerCase()
+						: "";
+				if (oauthProviders.length > 0 && rawEmail !== publicUserEmail(user)) {
+					res.status(409).json({
+						detail:
+							"email is derived from your connected OAuth provider and cannot be edited manually",
+					});
+					return;
+				}
+				if (rawEmail === "") {
+					nextEmail = syntheticEmailFor(user.uid ?? user.id);
+					nextSynthetic = 1;
+				} else {
+					if (!EMAIL_RE.test(rawEmail) || isSyntheticEmail(rawEmail)) {
+						res.status(400).json({ detail: "invalid email address" });
+						return;
+					}
+					const emailTaken = db.get<{ id: number }>(
+						"SELECT id FROM users WHERE LOWER(email) = $e AND id != $id",
+						{ $e: rawEmail, $id: user.id },
+					);
+					if (emailTaken) {
+						res.status(409).json({ detail: "email already in use" });
+						return;
+					}
+					nextEmail = rawEmail;
+					nextSynthetic = 0;
+				}
+			}
+
 			const actor = user.username;
-			const newHash = await hashPassword(newPassword);
+			const now = nowIso();
 			db.run(
-				"UPDATE users SET username = $u, password_hash = $h, must_change_credentials = 0 WHERE id = $id",
+				`UPDATE users
+            SET username = $u,
+                display_username = $u,
+                name = $u,
+                email = $email,
+                email_is_synthetic = $synthetic,
+                password_hash = $h,
+                must_change_credentials = 0,
+                updated_at = $now
+          WHERE id = $id`,
 				{
 					$u: username,
-					$h: newHash,
+					$email: nextEmail,
+					$synthetic: nextSynthetic,
+					$h: nextPasswordHash,
+					$now: now,
 					$id: user.id,
 				},
 			);
-			db.run("DELETE FROM sessions WHERE user_id = $id AND id != $sid", {
+			syncBetterAuthUser(db, user.id);
+
+			db.run(
+				"DELETE FROM auth_sessions WHERE user_id = $id AND token != $tok",
+				{
+					$id: user.id,
+					$tok: sessionRow.token,
+				},
+			);
+			db.run("DELETE FROM sessions WHERE user_id = $id", {
 				$id: user.id,
-				$sid: sessionRow.id,
 			});
 			recordAudit(db, {
 				actor,
@@ -216,6 +306,84 @@ export function accountRouter(state: AppState): Router {
 				ip: clientIp(state, req),
 			});
 			res.json({ status: "updated" });
+		}),
+	);
+
+	router.patch(
+		"/email",
+		requireSession(state),
+		requireCsrf,
+		requireActiveUser(state),
+		asyncHandler(async (req, res) => {
+			const user = present(req.currentUser);
+			const { email: providedEmail, current_password: currentPassword } =
+				req.body ?? {};
+			if (userHasPassword(state, user.id)) {
+				if (
+					typeof currentPassword !== "string" ||
+					!(await verifyUserPassword(state, user.id, currentPassword))
+				) {
+					res.status(401).json({ detail: "invalid current password" });
+					return;
+				}
+			}
+			const oauthProviders = linkedOauthProviders(db, user.id);
+			if (oauthProviders.length > 0) {
+				res.status(409).json({
+					detail:
+						"email is derived from your connected OAuth provider and cannot be edited manually",
+				});
+				return;
+			}
+			const rawEmail =
+				typeof providedEmail === "string"
+					? providedEmail.trim().toLowerCase()
+					: "";
+			let nextEmail: string;
+			let nextSynthetic: number;
+			if (!rawEmail) {
+				nextEmail = syntheticEmailFor(user.uid ?? user.id);
+				nextSynthetic = 1;
+			} else {
+				if (!EMAIL_RE.test(rawEmail) || isSyntheticEmail(rawEmail)) {
+					res.status(400).json({ detail: "invalid email address" });
+					return;
+				}
+				const emailTaken = db.get<{ id: number }>(
+					"SELECT id FROM users WHERE LOWER(email) = $e AND id != $id",
+					{ $e: rawEmail, $id: user.id },
+				);
+				if (emailTaken) {
+					res.status(409).json({ detail: "email already in use" });
+					return;
+				}
+				nextEmail = rawEmail;
+				nextSynthetic = 0;
+			}
+			db.run(
+				`UPDATE users
+            SET email = $email,
+                email_is_synthetic = $synthetic,
+                email_verified = 0,
+                updated_at = $now
+          WHERE id = $id`,
+				{
+					$email: nextEmail,
+					$synthetic: nextSynthetic,
+					$now: nowIso(),
+					$id: user.id,
+				},
+			);
+			recordAudit(db, {
+				actor: user.username,
+				action: "account.email_updated",
+				target: `user:${user.id}`,
+				ip: clientIp(state, req),
+			});
+			res.json({
+				status: "updated",
+				email: nextSynthetic ? null : nextEmail,
+			});
 		}),
 	);
 
@@ -229,9 +397,16 @@ export function accountRouter(state: AppState): Router {
 				"SELECT SUM(size_bytes) as total FROM files WHERE owner_id = $id",
 				{ $id: user.id },
 			)?.total ?? 0;
+		const oauthProviders = linkedOauthProviders(db, user.id);
 		res.json({
 			id: user.id,
 			username: user.username,
+			email: publicUserEmail(user),
+			email_verified: !user.email_is_synthetic && !!user.email_verified,
+			email_managed_by_oauth: oauthProviders.length > 0,
+			has_password: userHasPassword(state, user.id),
+			oauth_providers: oauthProviders,
+			discord_enabled: isDiscordEnabled(state),
 			role: user.role,
 			has_avatar: user.avatar_data !== null,
 			quota_bytes: perm.quota_bytes,
@@ -396,17 +571,25 @@ export function accountRouter(state: AppState): Router {
 		requireCsrf,
 		requireActiveUser(state),
 		asyncHandler(async (req, res) => {
-			const { current_password: currentPassword } = req.body ?? {};
+			const { current_password: currentPassword, confirm } = req.body ?? {};
 			const sessionRow = present(req.sessionRow);
 			const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 				$id: sessionRow.user_id,
 			});
-			if (
-				!user ||
-				typeof currentPassword !== "string" ||
-				!(await verifyPassword(currentPassword, user.password_hash))
-			) {
-				res.status(401).json({ detail: "invalid password" });
+			if (!user) {
+				res.status(401).json({ detail: "not authenticated" });
+				return;
+			}
+			if (userHasPassword(state, user.id)) {
+				if (
+					typeof currentPassword !== "string" ||
+					!(await verifyUserPassword(state, user.id, currentPassword))
+				) {
+					res.status(401).json({ detail: "invalid password" });
+					return;
+				}
+			} else if (confirm !== "RESET") {
+				res.status(400).json({ detail: "type RESET to confirm" });
 				return;
 			}
 			let paths: Array<string | null> = [];
@@ -430,17 +613,25 @@ export function accountRouter(state: AppState): Router {
 		requireCsrf,
 		requireActiveUser(state),
 		asyncHandler(async (req, res) => {
-			const { current_password: currentPassword } = req.body ?? {};
+			const { current_password: currentPassword, confirm } = req.body ?? {};
 			const sessionRow = present(req.sessionRow);
 			const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
 				$id: sessionRow.user_id,
 			});
-			if (
-				!user ||
-				typeof currentPassword !== "string" ||
-				!(await verifyPassword(currentPassword, user.password_hash))
-			) {
-				res.status(401).json({ detail: "invalid password" });
+			if (!user) {
+				res.status(401).json({ detail: "not authenticated" });
+				return;
+			}
+			if (userHasPassword(state, user.id)) {
+				if (
+					typeof currentPassword !== "string" ||
+					!(await verifyUserPassword(state, user.id, currentPassword))
+				) {
+					res.status(401).json({ detail: "invalid password" });
+					return;
+				}
+			} else if (confirm !== "DELETE") {
+				res.status(400).json({ detail: "type DELETE to confirm" });
 				return;
 			}
 			if (user.role === "master") {
@@ -460,11 +651,20 @@ export function accountRouter(state: AppState): Router {
 			let paths: Array<string | null> = [];
 			db.transaction(() => {
 				paths = purgeUserData(state, user.id);
+				db.run("DELETE FROM auth_sessions WHERE user_id = $id", {
+					$id: user.id,
+				});
+				db.run("DELETE FROM auth_accounts WHERE user_id = $id", {
+					$id: user.id,
+				});
+				db.run("DELETE FROM auth_two_factor WHERE user_id = $id", {
+					$id: user.id,
+				});
+				db.run("DELETE FROM auth_passkeys WHERE user_id = $id", {
+					$id: user.id,
+				});
 				db.run("DELETE FROM sessions WHERE user_id = $id", { $id: user.id });
 				db.run("DELETE FROM permissions WHERE user_id = $id", { $id: user.id });
-				// Unlike a reset, the account is actually going away -- unenroll MFA
-				// and detach any cluster nodes this user registered so the
-				// PRAGMA foreign_keys = ON DELETE FROM users below doesn't throw.
 				db.run("DELETE FROM credentials WHERE user_id = $id", { $id: user.id });
 				db.run("DELETE FROM webhooks WHERE owner_id = $id", { $id: user.id });
 				db.run(
@@ -480,7 +680,7 @@ export function accountRouter(state: AppState): Router {
 				db.run("DELETE FROM users WHERE id = $id", { $id: user.id });
 			});
 			unlinkQueued(paths);
-			res.clearCookie("fu_session", { path: "/" });
+			res.clearCookie(COOKIE_NAME, { path: "/" });
 			res.json({ status: "deleted" });
 		}),
 	);

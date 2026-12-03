@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { recordAudit } from "./audit.ts";
+import { newUid } from "./cluster/identity.ts";
+import { syncBetterAuthUser } from "./db/sqlite.ts";
 import type { Db } from "./db/types.ts";
 import { present } from "./present.ts";
 import { hashPassword } from "./security/passwords.ts";
@@ -35,9 +37,10 @@ export async function ensureMaster(
 
 	const userId = db.transaction(() => {
 		db.run(
-			`INSERT INTO users (username, password_hash, role, must_change_credentials, created_at)
-       VALUES ($username, $passwordHash, 'master', 1, $createdAt)`,
+			`INSERT INTO users (uid, username, display_username, name, email_is_synthetic, password_hash, role, must_change_credentials, created_at, updated_at)
+       VALUES ($uid, $username, $username, $username, 1, $passwordHash, 'master', 1, $createdAt, $createdAt)`,
 			{
+				$uid: newUid(),
 				$username: DEFAULT_USERNAME,
 				$passwordHash: passwordHash,
 				$createdAt: createdAt,
@@ -46,6 +49,7 @@ export async function ensureMaster(
 		const { id } = present(
 			db.get<{ id: number }>("SELECT last_insert_rowid() as id"),
 		);
+		syncBetterAuthUser(db, id);
 
 		db.run(
 			`INSERT INTO permissions (

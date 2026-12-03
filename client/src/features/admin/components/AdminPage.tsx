@@ -15,9 +15,11 @@ import { useAuth } from "@/features/auth/hooks/auth";
 import { formatBytes } from "@/lib/bytes";
 import { useDiskStats } from "../hooks/useAdminDashboard";
 import { AuditTab } from "./AuditTab";
+import { AuthTab } from "./AuthTab";
 import { BackendTab } from "./BackendTab";
 import { ConnectionTab } from "./ConnectionTab";
 import { FilesTab } from "./FilesTab";
+import { InvitesTab } from "./InvitesTab";
 import { KeysTab } from "./KeysTab";
 import { OverviewTab } from "./OverviewTab";
 import { TorrentsTab } from "./TorrentsTab";
@@ -64,6 +66,18 @@ export function AdminPage() {
 			label: "Users",
 			el: <UsersTab />,
 			allowed: can("can_manage_users"),
+		},
+		{
+			value: "auth",
+			label: "Auth",
+			el: <AuthTab />,
+			allowed: isMaster,
+		},
+		{
+			value: "invites",
+			label: "Invites",
+			el: <InvitesTab />,
+			allowed: isMaster,
 		},
 		{ value: "files", label: "Files", el: <FilesTab />, allowed: isMaster },
 		{

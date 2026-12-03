@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { backfillUids, UID_TABLES } from "../cluster/identity.ts";
 import { dbSpan } from "../sentry.ts";
 import { ensureColumn } from "./backfill.ts";
+import { nowIso, syntheticEmailFor, type UserRow } from "./rows.ts";
 import type { Db, Row, SqlParams } from "./types.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -86,6 +87,55 @@ export function createSqliteDb(path: string): Db {
 		"users",
 		"webauthn_user_handle",
 		"webauthn_user_handle TEXT",
+	);
+	ensureColumn(sqlite, "users", "display_username", "display_username TEXT");
+	ensureColumn(sqlite, "users", "name", "name TEXT NOT NULL DEFAULT ''");
+	ensureColumn(sqlite, "users", "email", "email TEXT");
+	ensureColumn(
+		sqlite,
+		"users",
+		"email_verified",
+		"email_verified INTEGER NOT NULL DEFAULT 0",
+	);
+	ensureColumn(
+		sqlite,
+		"users",
+		"email_is_synthetic",
+		"email_is_synthetic INTEGER NOT NULL DEFAULT 0",
+	);
+	ensureColumn(sqlite, "users", "image", "image TEXT");
+	ensureColumn(
+		sqlite,
+		"users",
+		"two_factor_enabled",
+		"two_factor_enabled INTEGER NOT NULL DEFAULT 0",
+	);
+	ensureColumn(sqlite, "users", "banned", "banned INTEGER NOT NULL DEFAULT 0");
+	ensureColumn(sqlite, "users", "ban_reason", "ban_reason TEXT");
+	ensureColumn(sqlite, "users", "ban_expires", "ban_expires TEXT");
+	ensureColumn(
+		sqlite,
+		"users",
+		"updated_at",
+		"updated_at TEXT NOT NULL DEFAULT ''",
+	);
+	ensureColumn(
+		sqlite,
+		"auth_sessions",
+		"impersonated_by",
+		"impersonated_by TEXT",
+	);
+	ensureColumn(
+		sqlite,
+		"auth_two_factor",
+		"totp_last_step",
+		"totp_last_step INTEGER",
+	);
+	ensureColumn(
+		sqlite,
+		"auth_two_factor",
+		"totp_last_code",
+		"totp_last_code TEXT",
 	);
 	// Cloudflare CF-IPCountry, recorded at login. See middleware/auth.ts.
 	ensureColumn(sqlite, "sessions", "country_code", "country_code TEXT");
@@ -298,6 +348,7 @@ export function createSqliteDb(path: string): Db {
 	sqlite.exec(indexes);
 
 	const db: Db = {
+		raw: sqlite,
 		run(sql: string, params: SqlParams = {}) {
 			dbSpan(sql, () => sqlite.query(sql).run(params as SQLQueryBindings));
 		},
@@ -331,6 +382,142 @@ export function createSqliteDb(path: string): Db {
 	// included -- a half-converted database is exactly the state the change log
 	// must never see.
 	backfillUids(db);
+	backfillBetterAuthUsers(db);
 
 	return db;
+}
+
+/** Ensures a user row has the fields and `auth_accounts` credential record
+ * Better Auth expects. Safe to call repeatedly (boot backfill, user creation,
+ * password resets, cluster replication, or right before password login). */
+export function syncBetterAuthUser(db: Db, userId: number): void {
+	const user = db.get<UserRow>("SELECT * FROM users WHERE id = $id", {
+		$id: userId,
+	});
+	if (!user) return;
+	const now = nowIso();
+	const needsEmail = !user.email;
+	const email = user.email || syntheticEmailFor(user.uid ?? user.id);
+	const emailIsSynthetic = needsEmail ? 1 : user.email_is_synthetic;
+	const name = user.name || user.username;
+	const displayUsername = user.display_username ?? user.username;
+	const updatedAt = user.updated_at || user.created_at || now;
+	const normalizedRole = user.role === "admin" ? "master" : user.role;
+	const hasVerifiedTotp = Boolean(
+		db.get<{ id: number }>(
+			"SELECT id FROM auth_two_factor WHERE user_id = $id AND verified = 1",
+			{ $id: user.id },
+		),
+	);
+	const twoFactorEnabled = hasVerifiedTotp ? 1 : user.two_factor_enabled;
+
+	if (
+		needsEmail ||
+		user.name !== name ||
+		user.display_username !== displayUsername ||
+		user.updated_at !== updatedAt ||
+		user.role !== normalizedRole ||
+		user.two_factor_enabled !== twoFactorEnabled
+	) {
+		db.run(
+			`UPDATE users
+          SET email = $email,
+              email_is_synthetic = $synthetic,
+              name = $name,
+              display_username = $displayUsername,
+              role = $role,
+              two_factor_enabled = $twoFactor,
+              updated_at = $updatedAt
+        WHERE id = $id`,
+			{
+				$email: email,
+				$synthetic: emailIsSynthetic,
+				$name: name,
+				$displayUsername: displayUsername,
+				$role: normalizedRole,
+				$twoFactor: twoFactorEnabled,
+				$updatedAt: updatedAt,
+				$id: user.id,
+			},
+		);
+	}
+
+	if (user.password_hash) {
+		const existingCred = db.get<{ id: number; password: string | null }>(
+			"SELECT id, password FROM auth_accounts WHERE user_id = $id AND provider_id = 'credential'",
+			{ $id: user.id },
+		);
+		if (!existingCred) {
+			db.run(
+				`INSERT INTO auth_accounts (account_id, provider_id, user_id, password, created_at, updated_at)
+         VALUES ($accountId, 'credential', $userId, $password, $createdAt, $updatedAt)`,
+				{
+					$accountId: String(user.id),
+					$userId: user.id,
+					$password: user.password_hash,
+					$createdAt: user.created_at || now,
+					$updatedAt: now,
+				},
+			);
+		} else if (existingCred.password !== user.password_hash) {
+			db.run(
+				"UPDATE auth_accounts SET password = $password, updated_at = $now WHERE id = $id",
+				{ $password: user.password_hash, $now: now, $id: existingCred.id },
+			);
+		}
+	}
+}
+
+/** One-shot idempotent backfill converting pre-existing `users` + WebAuthn
+ * `credentials` rows to Better Auth's schema on database open. */
+export function backfillBetterAuthUsers(db: Db): void {
+	const users = db.all<{ id: number }>(
+		`SELECT u.id FROM users u
+      WHERE u.email IS NULL OR u.email = '' OR u.name = '' OR u.updated_at = ''
+         OR (u.password_hash != '' AND NOT EXISTS (
+              SELECT 1 FROM auth_accounts a WHERE a.user_id = u.id AND a.provider_id = 'credential'
+            ))`,
+	);
+	if (users.length > 0) {
+		db.transaction(() => {
+			for (const u of users) syncBetterAuthUser(db, u.id);
+		});
+	}
+
+	// Carry forward any pre-existing WebAuthn passkeys into auth_passkeys.
+	const legacyPasskeys = db.all<{
+		user_id: number;
+		webauthn_id: string;
+		webauthn_public_key: Uint8Array;
+		sign_count: number;
+		label: string | null;
+		transports: string | null;
+		created_at: string;
+	}>(
+		`SELECT c.user_id, c.webauthn_id, c.webauthn_public_key, c.sign_count, c.label, c.transports, c.created_at
+       FROM credentials c
+      WHERE c.kind = 'webauthn' AND c.webauthn_id IS NOT NULL AND c.webauthn_public_key IS NOT NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM auth_passkeys p WHERE p.credential_id = c.webauthn_id
+        )`,
+	);
+	if (legacyPasskeys.length > 0) {
+		db.transaction(() => {
+			for (const pk of legacyPasskeys) {
+				db.run(
+					`INSERT INTO auth_passkeys (name, public_key, user_id, credential_id, counter, device_type, backed_up, transports, created_at)
+           VALUES ($name, $pubKey, $userId, $credId, $counter, 'singleDevice', 0, $transports, $createdAt)`,
+					{
+						$name: pk.label ?? "Passkey",
+						$pubKey: Buffer.from(pk.webauthn_public_key).toString("base64url"),
+						$userId: pk.user_id,
+						$credId: pk.webauthn_id,
+						$counter: pk.sign_count,
+						$transports: pk.transports,
+						$createdAt: pk.created_at,
+					},
+				);
+			}
+		});
+	}
 }

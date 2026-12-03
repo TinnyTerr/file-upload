@@ -1,4 +1,3 @@
-import { startAuthentication } from "@simplewebauthn/browser";
 import { useReducer } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -19,15 +18,17 @@ interface LocationState {
 type LoginState =
 	| { step: "idle" }
 	| { step: "password_submitting" }
-	| { step: "mfa_required"; ticket: string; methods: ("totp" | "webauthn")[] }
-	| { step: "mfa_submitting"; ticket: string; methods: ("totp" | "webauthn")[] }
-	| { step: "passkey_submitting" };
+	| { step: "mfa_required"; methods: ("totp" | "webauthn")[] }
+	| { step: "mfa_submitting"; methods: ("totp" | "webauthn")[] }
+	| { step: "passkey_submitting" }
+	| { step: "discord_submitting" };
 
 type Action =
 	| { type: "password_submitting" }
-	| { type: "mfa_required"; ticket: string; methods: ("totp" | "webauthn")[] }
+	| { type: "mfa_required"; methods: ("totp" | "webauthn")[] }
 	| { type: "mfa_submitting" }
 	| { type: "passkey_submitting" }
+	| { type: "discord_submitting" }
 	| { type: "reset" };
 
 function reducer(state: LoginState, action: Action): LoginState {
@@ -37,19 +38,19 @@ function reducer(state: LoginState, action: Action): LoginState {
 		case "mfa_required":
 			return {
 				step: "mfa_required",
-				ticket: action.ticket,
 				methods: action.methods,
 			};
 		case "mfa_submitting":
 			return state.step === "mfa_required" || state.step === "mfa_submitting"
 				? {
 						step: "mfa_submitting",
-						ticket: state.ticket,
 						methods: state.methods,
 					}
 				: state;
 		case "passkey_submitting":
 			return { step: "passkey_submitting" };
+		case "discord_submitting":
+			return { step: "discord_submitting" };
 		case "reset":
 			return { step: "idle" };
 		default:
@@ -57,7 +58,7 @@ function reducer(state: LoginState, action: Action): LoginState {
 	}
 }
 
-export function useLogin(connId: string | null) {
+export function useLogin() {
 	const { refresh } = useAuth();
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -71,37 +72,36 @@ export function useLogin(connId: string | null) {
 		setErrorRaw(msg);
 	}
 
+	function resolveNextPath(): string {
+		const next = safeInternalPath(
+			new URLSearchParams(location.search).get("next"),
+		);
+		return next ?? (location.state as LocationState)?.from ?? "/files";
+	}
+
 	async function land(res: SessionResponse) {
 		await refresh();
 		// `?next=` beats the router's own `state.from`: it survives a full page
 		// load, which is how the OAuth consent page arrives here (the third-party
 		// app navigated the browser, so there is no router state to carry). Both
 		// still lose to the two forced-interstitial destinations.
-		const next = safeInternalPath(
-			new URLSearchParams(location.search).get("next"),
-		);
 		const dest = res.must_change_credentials
 			? "/account/change"
 			: res.force_mfa_enrollment
 				? MFA_SETUP_PATH
-				: (next ?? (location.state as LocationState)?.from ?? "/files");
+				: resolveNextPath();
 		toast.success("Welcome back");
 		navigate(dest, { replace: true });
 	}
 
-	async function login(username: string, password: string) {
+	async function login(identifier: string, password: string) {
 		dispatch({ type: "password_submitting" });
 		setError(null);
 		try {
-			const res = await authService.login(
-				username,
-				password,
-				connId ?? undefined,
-			);
+			const res = await authService.login(identifier, password);
 			if (isMfaRequired(res)) {
 				dispatch({
 					type: "mfa_required",
-					ticket: res.mfa_ticket,
 					methods: res.methods,
 				});
 				return;
@@ -122,15 +122,11 @@ export function useLogin(connId: string | null) {
 	async function verifyOtp(code: string) {
 		if (state.step !== "mfa_required" && state.step !== "mfa_submitting")
 			return;
-		const ticket = state.ticket;
+		const methods = state.methods;
 		dispatch({ type: "mfa_submitting" });
 		setError(null);
 		try {
-			const res = await authService.verifyTotp(
-				ticket,
-				code,
-				connId ?? undefined,
-			);
+			const res = await authService.verifyTotp(code);
 			await land(res);
 		} catch (err) {
 			setError(
@@ -138,7 +134,7 @@ export function useLogin(connId: string | null) {
 					? "Invalid code."
 					: errorMessage(err),
 			);
-			dispatch({ type: "mfa_required", ticket, methods: state.methods });
+			dispatch({ type: "mfa_required", methods });
 		}
 	}
 
@@ -146,13 +142,7 @@ export function useLogin(connId: string | null) {
 		dispatch({ type: "passkey_submitting" });
 		setError(null);
 		try {
-			const { options, conn_id: startedConnId } =
-				await authService.webauthnLoginStart(connId ?? undefined);
-			const response = await startAuthentication({ optionsJSON: options });
-			const res = await authService.webauthnLoginFinish(
-				startedConnId,
-				response,
-			);
+			const res = await authService.loginWithPasskey();
 			await land(res);
 		} catch (err) {
 			setError(errorMessage(err));
@@ -160,12 +150,57 @@ export function useLogin(connId: string | null) {
 		}
 	}
 
+	async function loginWithDiscord() {
+		dispatch({ type: "discord_submitting" });
+		setError(null);
+		try {
+			await authService.loginWithDiscord(resolveNextPath());
+		} catch (err) {
+			setError(errorMessage(err));
+			dispatch({ type: "reset" });
+		}
+	}
+
+	async function registerWithInvite(input: {
+		inviteCode: string;
+		username: string;
+		password: string;
+		email?: string;
+	}): Promise<boolean> {
+		dispatch({ type: "password_submitting" });
+		setError(null);
+		try {
+			const res = await authService.registerWithInvite({
+				invite_code: input.inviteCode,
+				username: input.username,
+				password: input.password,
+				email: input.email,
+			});
+			await refresh();
+			const dest = res.must_change_credentials
+				? "/account/change"
+				: res.force_mfa_enrollment
+					? MFA_SETUP_PATH
+					: resolveNextPath();
+			toast.success("Account created");
+			navigate(dest, { replace: true });
+			return true;
+		} catch (err) {
+			setError(errorMessage(err));
+			dispatch({ type: "reset" });
+			return false;
+		}
+	}
+
 	return {
 		state,
 		error,
+		setError,
 		login,
 		verifyOtp,
 		loginWithPasskey,
+		loginWithDiscord,
+		registerWithInvite,
 		submitting: state.step === "password_submitting",
 	};
 }

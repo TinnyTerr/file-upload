@@ -5,11 +5,17 @@ export const accountService = {
 	me: () => api.get<CurrentUser>("/account/me"),
 
 	changeCredentials: (body: {
-		current_password: string;
+		current_password?: string;
 		new_username: string;
-		new_password: string;
+		new_password?: string;
+		email?: string;
 	}) =>
 		api.post<{ status: string }>("/account/change-credentials", { json: body }),
+
+	updateEmail: (body: { email: string; current_password?: string }) =>
+		api.patch<{ status: string; email: string | null }>("/account/email", {
+			json: body,
+		}),
 
 	uploadAvatar: (blob: Blob) => {
 		const form = new FormData();
@@ -19,13 +25,13 @@ export const accountService = {
 
 	deleteAvatar: () => api.delete<{ status: string }>("/account/avatar"),
 
-	resetAccount: (current_password: string) =>
+	resetAccount: (opts: { current_password?: string; confirm?: string }) =>
 		api.post<{ status: string }>("/account/reset", {
-			json: { current_password },
+			json: opts,
 		}),
 
-	deleteAccount: (current_password: string) =>
-		api.delete<{ status: string }>("/account", { json: { current_password } }),
+	deleteAccount: (opts: { current_password?: string; confirm?: string }) =>
+		api.delete<{ status: string }>("/account", { json: opts }),
 
 	/** URL to serve the avatar for a given user id. Cache-busted by version param. */
 	avatarUrl: (userId: number, v?: number) =>

@@ -9,6 +9,7 @@ import { configValue, environmentKeys, loadSettings } from "./config.ts";
 import { createDb } from "./db/index.ts";
 import { startBackendWorkers } from "./jobs/scheduler.ts";
 import { getLogger } from "./logging.ts";
+import { migrateLegacyTotp } from "./security/legacyTotp.ts";
 import { setupWebSockets } from "./ws.ts";
 
 const log = getLogger("app.main");
@@ -36,6 +37,12 @@ const db = createDb(settings.databaseUrl);
 const state = createAppState(settings, db);
 
 await ensureMaster(db);
+// Pre-Better-Auth authenticator apps -> auth_two_factor (idempotent).
+await migrateLegacyTotp(state).catch((err) => {
+	log.error(
+		`legacy TOTP migration failed: ${err instanceof Error ? err.message : String(err)}`,
+	);
+});
 // Seed this node's election state (cluster/election.ts) from NODE_ROLE on
 // first ever boot; a no-op on every later boot since persisted role/epoch
 // always wins over env config. Must run before anything else (heartbeat,
@@ -58,10 +65,37 @@ void joinCluster(state).catch((err) => {
 const app = createApp(state);
 const port = Number(configValue("PORT") || 8000);
 
-// The websocket firehose (/ws/events, /admin/cluster/firehose) needs the
+// The WebSocket Firehose (/ws/events, /admin/cluster/firehose) needs the
 // raw http.Server that app.listen() returns -- Express itself has no
-// websocket support.
+// WebSocket support.
 const server = app.listen(port, () => {
 	log.info(`fileupload server listening on :${port} (env=${settings.appEnv})`);
 });
 setupWebSockets(server, state);
+
+process.on("unhandledRejection", handleError);
+process.on("uncaughtException", handleError);
+process.on("beforeExit", handleError);
+process.on("SIGINT", handleError);
+process.on("SIGTERM", handleError);
+
+let shuttingDown = false;
+function handleError(reason: unknown) {
+	// Several of these can fire for one shutdown (SIGINT then beforeExit, or a
+	// rejection during teardown) -- only the first one tears down.
+	if (shuttingDown) return;
+	shuttingDown = true;
+	log.error(
+		`server killed: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`,
+	);
+	firehoseConsumer.stop();
+	state.eventWriter.stop();
+	server.close(() => {
+		// `state.db` is the same handle as `db`; close it exactly once, after
+		// in-flight requests have drained.
+		db.close();
+		process.exit();
+	});
+	// Keep-alive sockets can hold server.close() open indefinitely.
+	setTimeout(() => process.exit(1), 10_000).unref();
+}

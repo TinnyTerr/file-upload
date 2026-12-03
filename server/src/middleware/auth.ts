@@ -43,6 +43,7 @@ export function requireSession(state: AppState) {
 			return;
 		}
 		req.sessionRow = sessionRow;
+		res.setHeader("X-CSRF-Token", sessionRow.csrf_token);
 		next();
 	};
 }

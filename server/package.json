@@ -11,9 +11,10 @@
 		"typecheck": "tsc -p tsconfig.json --noEmit"
 	},
 	"dependencies": {
+		"@better-auth/passkey": "^1.7.29",
 		"@sentry/bun": "^11.4.0",
-		"@simplewebauthn/server": "^13.3.2",
 		"archiver": "^8.0.0",
+		"better-auth": "^1.7.29",
 		"busboy": "^1.6.0",
 		"cookie-parser": "^1.4.7",
 		"express": "^4.21.2",

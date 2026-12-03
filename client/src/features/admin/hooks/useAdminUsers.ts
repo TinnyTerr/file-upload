@@ -18,6 +18,7 @@ export function useAdminUsers() {
 	const create = useMutation({
 		mutationFn: (body: {
 			username: string;
+			email?: string;
 			password: string;
 			role: string;
 			can_upload: boolean;
@@ -34,6 +35,7 @@ export function useAdminUsers() {
 		mutationFn: (vars: {
 			id: number;
 			username?: string;
+			email?: string;
 			password?: string;
 			role?: string;
 			mfa_required?: boolean;

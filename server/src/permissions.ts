@@ -96,6 +96,30 @@ export function passkeyEnforcedFor(db: Db, user: UserRow): boolean {
 	return !!perm.require_passkey;
 }
 
+export function hasPasskeyEnrolled(db: Db, userId: number): boolean {
+	const n = present(
+		db.get<CountRow>(
+			"SELECT COUNT(*) as n FROM auth_passkeys WHERE user_id = $id",
+			{ $id: userId },
+		),
+	).n;
+	return n > 0;
+}
+
+export function hasTotpEnrolled(db: Db, userId: number): boolean {
+	const n = present(
+		db.get<CountRow>(
+			"SELECT COUNT(*) as n FROM auth_two_factor WHERE user_id = $id AND verified = 1",
+			{ $id: userId },
+		),
+	).n;
+	return n > 0;
+}
+
+export function hasMfaEnrolled(db: Db, userId: number): boolean {
+	return hasPasskeyEnrolled(db, userId) || hasTotpEnrolled(db, userId);
+}
+
 /** The credential this account is required to hold but doesn't, or null when
  * it is compliant. `require_passkey` is checked first because it is the
  * stricter of the two -- a user holding only TOTP still fails it. */
@@ -107,22 +131,10 @@ export function missingRequiredCredential(
 		master: user.role === "master",
 	});
 	if (perm.require_passkey) {
-		const n = present(
-			db.get<CountRow>(
-				"SELECT COUNT(*) as n FROM credentials WHERE user_id = $id AND kind = 'webauthn'",
-				{ $id: user.id },
-			),
-		).n;
-		if (n === 0) return "passkey";
+		if (!hasPasskeyEnrolled(db, user.id)) return "passkey";
 	}
 	if (perm.require_mfa) {
-		const n = present(
-			db.get<CountRow>(
-				"SELECT COUNT(*) as n FROM credentials WHERE user_id = $id",
-				{ $id: user.id },
-			),
-		).n;
-		if (n === 0) return "mfa";
+		if (!hasMfaEnrolled(db, user.id)) return "mfa";
 	}
 	return null;
 }

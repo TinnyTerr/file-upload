@@ -66,6 +66,8 @@ export const CONFIG_KEYS = [
 	"QBITTORRENT_SEED_MINUTES",
 	"REALDEBRID_API_KEY",
 	"REALDEBRID_ENABLED",
+	"DISCORD_CLIENT_ID",
+	"DISCORD_CLIENT_SECRET",
 	"PORT",
 	"LOG_LEVEL",
 	"FILEUPLOAD_STORAGE",
@@ -135,6 +137,10 @@ export interface Settings {
 	realDebridApiKey: string;
 	/** Admin kill switch: false routes torrents to qBittorrent even with a key set. */
 	realDebridEnabled: boolean;
+	/** Discord OAuth 2.0 application credentials. Both must be non-empty to
+	 * enable "Continue with Discord" and account linking via Better Auth. */
+	discordClientId: string;
+	discordClientSecret: string;
 }
 
 function tokenUrlsafe(bytes: number): string {
@@ -273,6 +279,9 @@ function generateFile(path: string): void {
 		// qBittorrent is only the fallback. Set from the admin panel.
 		["REALDEBRID_API_KEY", ""],
 		["REALDEBRID_ENABLED", "true"],
+		// Discord OAuth provider (Better Auth). Set both to enable Discord login.
+		["DISCORD_CLIENT_ID", ""],
+		["DISCORD_CLIENT_SECRET", ""],
 	]);
 	// A key the environment already supplies is recorded as a comment instead
 	// of a value -- see the header: a persisted copy of an overlay is a second
@@ -403,5 +412,7 @@ export function loadSettings(configPathArg?: string): Settings {
 		realDebridEnabled: map.get("REALDEBRID_ENABLED")
 			? truthy(map.get("REALDEBRID_ENABLED"))
 			: true,
+		discordClientId: (map.get("DISCORD_CLIENT_ID") || "").trim(),
+		discordClientSecret: (map.get("DISCORD_CLIENT_SECRET") || "").trim(),
 	};
 }
