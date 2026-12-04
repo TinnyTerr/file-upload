@@ -10,7 +10,7 @@
 		"typecheck": "tsc -b --noEmit",
 		"test": "bun test ./tests",
 		"test:coverage": "bun test ./tests --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
-		"test:crypto": "bun scripts/fupl-vectors.mjs",
+		"test:crypto": "bun ../public/scripts/fupl-vectors.mjs",
 		"preview": "vite preview"
 	},
 	"dependencies": {
