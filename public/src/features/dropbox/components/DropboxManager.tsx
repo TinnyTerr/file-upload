@@ -1,15 +1,15 @@
-import { Clock, ExternalLink, Inbox, Info, X } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { QRCode } from "public/src/components/ui/qr-code";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { FolderPicker } from "public/src/features/drive/components/FolderPicker";
-import { formatDateTime, parseDuration, relativeTime } from "public/src/lib/time";
-import { useDropboxManager } from "../hooks/useDropboxManager";
-import { receiveUrl } from "../services/dropboxService";
+import {Clock, ExternalLink, Inbox, Info, X} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {QRCode} from "../../../components/ui/qr-code";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {FolderPicker} from "../../drive/components/FolderPicker";
+import {formatDateTime, parseDuration, relativeTime} from "../../../lib/time";
+import {useDropboxManager} from "../hooks/useDropboxManager";
+import {receiveUrl} from "../services/dropboxService";
 
 /** Single-slot receive-link manager shown in the Files page "Receive" tab. */
 export function DropboxManager() {

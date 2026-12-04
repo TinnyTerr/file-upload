@@ -1,6 +1,6 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "public/src/components/ui/tabs";
-import { DropboxManager } from "public/src/features/dropbox/components/DropboxManager";
-import { PersistentDropboxes } from "public/src/features/dropbox/components/PersistentDropboxes";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "../../../../components/ui/tabs";
+import {DropboxManager} from "../../../dropbox/components/DropboxManager";
+import {PersistentDropboxes} from "../../../dropbox/components/PersistentDropboxes";
 
 export function ReceiveMode() {
 	return (

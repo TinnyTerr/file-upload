@@ -1,11 +1,5 @@
-import { api, apiPath } from "public/src/config/api";
-import type {
-	FileObject,
-	MintLinkResult,
-	UploadOptions,
-	UploadResult,
-	Usage,
-} from "../types";
+import {api, apiPath} from "../../../config/api";
+import type {FileObject, MintLinkResult, UploadOptions, UploadResult, Usage,} from "../types";
 
 /** Half-open `[start, end)` byte range. */
 export type ByteRange = [number, number];

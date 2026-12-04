@@ -1,32 +1,17 @@
-import {
-	ArrowLeft,
-	Clapperboard,
-	Globe,
-	KeyRound,
-	ListVideo,
-	Lock,
-	Play,
-	ShieldAlert,
-} from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { formatBytes } from "public/src/lib/bytes";
-import { useMediaCollection } from "../hooks/useMedia";
-import { streamUrl } from "../services/mediaService";
-import type { MediaEntry } from "../types";
-import { PlayKeyDialog, type PlayKeyTarget } from "./PlayKeyDialog";
+import {ArrowLeft, Clapperboard, Globe, KeyRound, ListVideo, Lock, Play, ShieldAlert,} from "lucide-react";
+import {useEffect, useState} from "react";
+import {Link, useParams} from "react-router-dom";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {formatBytes} from "../../../lib/bytes";
+import {useMediaCollection} from "../hooks/useMedia";
+import {streamUrl} from "../services/mediaService";
+import type {MediaEntry} from "../types";
+import {PlayKeyDialog, type PlayKeyTarget} from "./PlayKeyDialog";
 
 function formatDuration(seconds: number | null): string | null {
 	if (!seconds) return null;

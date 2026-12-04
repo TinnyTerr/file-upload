@@ -1,34 +1,15 @@
-import {
-	Eye,
-	EyeOff,
-	Link2,
-	Plus,
-	Power,
-	PowerOff,
-	Trash2,
-} from "lucide-react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { LinkStats } from "public/src/features/files/components/LinkStats";
-import type { EncryptionMode } from "public/src/features/files/types";
-import { formatDateTime } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import {
-	useCreateDirLink,
-	useDeleteDirLink,
-	useDirLinks,
-	useUpdateDirLink,
-} from "../hooks/useDirectories";
-import type { DirectoryLink } from "../types";
+import {Eye, EyeOff, Link2, Plus, Power, PowerOff, Trash2,} from "lucide-react";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "../../../components/ui/dialog";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {LinkStats} from "../../files/components/LinkStats";
+import type {EncryptionMode} from "../../files/types";
+import {formatDateTime} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {useCreateDirLink, useDeleteDirLink, useDirLinks, useUpdateDirLink,} from "../hooks/useDirectories";
+import type {DirectoryLink} from "../types";
 
 function linkStatus(link: DirectoryLink): {
 	label: string;

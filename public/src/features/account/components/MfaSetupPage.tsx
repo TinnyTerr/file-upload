@@ -1,18 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
-import { ShieldAlert } from "lucide-react";
+import {useQuery} from "@tanstack/react-query";
+import {ShieldAlert} from "lucide-react";
 import * as React from "react";
-import { useNavigate } from "react-router-dom";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { mfaService } from "../services/mfaService";
-import { SecurityTab } from "./SecurityTab";
+import {useNavigate} from "react-router-dom";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {useAuth} from "../../auth/hooks/auth";
+import {mfaService} from "../services/mfaService";
+import {SecurityTab} from "./SecurityTab";
 
 /** Forced-enrollment landing page. An account carrying `require_mfa` or
  * `require_passkey` without the matching credential gets a 403 from every

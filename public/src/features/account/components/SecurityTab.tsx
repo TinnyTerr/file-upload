@@ -1,33 +1,21 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	Fingerprint,
-	KeyRound,
-	Link2,
-	ShieldCheck,
-	Smartphone,
-	Trash2,
-	Unlink,
-} from "lucide-react";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {Fingerprint, KeyRound, Link2, ShieldCheck, Smartphone, Trash2, Unlink,} from "lucide-react";
 import * as React from "react";
-import { useState } from "react";
-import { toast } from "sonner";
-import {
-	ErrorMsg,
-	PasswordInput,
-	SubModal,
-} from "public/src/components/layout/SettingsModal";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { QRCode } from "public/src/components/ui/qr-code";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { errorMessage } from "public/src/config/api";
-import { ME_QUERY_KEY } from "public/src/features/auth/hooks/auth";
-import { formatDate } from "public/src/lib/time";
-import { usePasskeyEnrollment } from "../hooks/usePasskeyEnrollment";
-import { useTotpEnrollment } from "../hooks/useTotpEnrollment";
-import { type MfaCredential, mfaService } from "../services/mfaService";
+import {useState} from "react";
+import {toast} from "sonner";
+import {ErrorMsg, PasswordInput, SubModal,} from "../../../components/layout/SettingsModal";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {QRCode} from "../../../components/ui/qr-code";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {errorMessage} from "../../../config/api";
+import {ME_QUERY_KEY} from "../../auth/hooks/auth";
+import {formatDate} from "../../../lib/time";
+import {usePasskeyEnrollment} from "../hooks/usePasskeyEnrollment";
+import {useTotpEnrollment} from "../hooks/useTotpEnrollment";
+import {type MfaCredential, mfaService} from "../services/mfaService";
 
 const MFA_KEY = ["account", "mfa"];
 const MFA_OVERVIEW_KEY = ["account", "mfa", "overview"];

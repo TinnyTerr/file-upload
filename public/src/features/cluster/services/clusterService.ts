@@ -1,10 +1,5 @@
-import { api } from "public/src/config/api";
-import type {
-	ClusterNode,
-	ClusterSelf,
-	LinkedClusterNode,
-	NewClusterNode,
-} from "../types";
+import {api} from "../../../config/api";
+import type {ClusterNode, ClusterSelf, LinkedClusterNode, NewClusterNode,} from "../types";
 
 export const clusterService = {
 	revealToken: () =>

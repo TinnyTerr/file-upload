@@ -4,11 +4,11 @@ import { toast } from "sonner";
 import {
 	publicService,
 	rawPath,
-} from "public/src/features/download/services/publicService";
-import { saveBlob } from "public/src/lib/download";
-import { present } from "public/src/lib/present";
-import { createZip } from "public/src/lib/zip";
-import { decryptBlob } from "public/src/workers/aeadClient";
+} from "../../download/services/publicService";
+import {saveBlob} from "../../../lib/download";
+import {present} from "../../../lib/present";
+import {createZip} from "../../../lib/zip";
+import {decryptBlob} from "../../../workers/aeadClient";
 import {
 	dirZipPath,
 	type PublicDirMember,

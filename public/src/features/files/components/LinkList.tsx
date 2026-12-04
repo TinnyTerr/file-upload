@@ -1,15 +1,15 @@
-import { Eye, EyeOff, Info, Power, PowerOff, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { formatDateTime } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { useLinks } from "../hooks/useLinks";
-import { fileUrl, shareUrl } from "../lib/shareUrl";
-import type { FileLink, FileObject } from "../types";
-import { LinkStats } from "./LinkStats";
-import { type ShareEntry, ShareModal } from "./ShareModal";
+import {Eye, EyeOff, Info, Power, PowerOff, Trash2} from "lucide-react";
+import {useState} from "react";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {formatDateTime} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {useLinks} from "../hooks/useLinks";
+import {fileUrl, shareUrl} from "../lib/shareUrl";
+import type {FileLink, FileObject} from "../types";
+import {LinkStats} from "./LinkStats";
+import {type ShareEntry, ShareModal} from "./ShareModal";
 
 function linkStatus(link: FileLink): {
 	label: string;

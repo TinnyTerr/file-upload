@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { dropboxService } from "../services/dropboxService";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {dropboxService} from "../services/dropboxService";
 
 const LIST_KEY = ["dropbox", "persistent"] as const;
 

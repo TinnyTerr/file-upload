@@ -1,11 +1,5 @@
-import { api } from "public/src/config/api";
-import type {
-	ConsentRequest,
-	NewOauthApp,
-	NewOauthAppInput,
-	OauthApp,
-	OauthAuthorization,
-} from "../types";
+import {api} from "../../../config/api";
+import type {ConsentRequest, NewOauthApp, NewOauthAppInput, OauthApp, OauthAuthorization,} from "../types";
 
 /** The consent request's raw query string is passed through untouched: the
  * backend re-validates every parameter (client_id, redirect_uri, scope, PKCE),

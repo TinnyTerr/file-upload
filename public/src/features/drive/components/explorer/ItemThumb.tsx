@@ -1,9 +1,9 @@
-import { Folder } from "lucide-react";
-import { useState } from "react";
-import { iconForType } from "public/src/features/files/lib/fileMeta";
-import { cn } from "public/src/lib/cn";
-import { useThumbnail } from "../../hooks/useThumbnail";
-import type { DriveItem } from "../../lib/items";
+import {Folder} from "lucide-react";
+import {useState} from "react";
+import {iconForType} from "../../../files/lib/fileMeta";
+import {cn} from "../../../../lib/cn";
+import {useThumbnail} from "../../hooks/useThumbnail";
+import type {DriveItem} from "../../lib/items";
 
 /** Icon, or a real thumbnail when the file has one that can be fetched. */
 export function ItemThumb({

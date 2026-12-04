@@ -1,16 +1,16 @@
-import { Download, Lock, Share2, Trash2 } from "lucide-react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { CreateLinkDialog } from "public/src/features/files/components/CreateLinkDialog";
-import { LinkList } from "public/src/features/files/components/LinkList";
-import { EncryptionBadge } from "public/src/features/files/lib/fileMeta";
-import { type FileObject, isKeyHeldByUser } from "public/src/features/files/types";
-import { formatBytes } from "public/src/lib/bytes";
-import { formatDate } from "public/src/lib/time";
-import { useExplorer } from "../../../hooks/useExplorer";
-import type { DriveItem } from "../../../lib/items";
-import { typeLabel } from "../../../lib/typeLabel";
-import { Row, Section } from "./DetailRow";
+import {Download, Lock, Share2, Trash2} from "lucide-react";
+import {Badge} from "../../../../../components/ui/badge";
+import {Button} from "../../../../../components/ui/button";
+import {CreateLinkDialog} from "../../../../files/components/CreateLinkDialog";
+import {LinkList} from "../../../../files/components/LinkList";
+import {EncryptionBadge} from "../../../../files/lib/fileMeta";
+import {type FileObject, isKeyHeldByUser} from "../../../../files/types";
+import {formatBytes} from "../../../../../lib/bytes";
+import {formatDate} from "../../../../../lib/time";
+import {useExplorer} from "../../../hooks/useExplorer";
+import type {DriveItem} from "../../../lib/items";
+import {typeLabel} from "../../../lib/typeLabel";
+import {Row, Section} from "./DetailRow";
 
 export function FileDetails({ file }: { file: FileObject }) {
 	const { actions, perms } = useExplorer();

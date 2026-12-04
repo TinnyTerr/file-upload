@@ -1,10 +1,10 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { UserCheck } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Button } from "public/src/components/ui/button";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { authClient } from "public/src/lib/authClient";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {UserCheck} from "lucide-react";
+import {useState} from "react";
+import {toast} from "sonner";
+import {Button} from "../ui/button";
+import {useAuth} from "../../features/auth/hooks/auth";
+import {authClient} from "../../lib/authClient";
 
 /**
  * Banner shown across the authenticated shell when an admin is impersonating

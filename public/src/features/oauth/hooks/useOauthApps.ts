@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { oauthService } from "../services/oauthService";
-import type { NewOauthAppInput } from "../types";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {oauthService} from "../services/oauthService";
+import type {NewOauthAppInput} from "../types";
 
 const APPS_QUERY = ["oauth", "apps"] as const;
 const AUTHZ_QUERY = ["oauth", "authorizations"] as const;

@@ -1,11 +1,16 @@
-import { useState } from "react";
-import { replayAvailable, uploadReplay } from "public/src/lib/sentry";
+import {useState} from "react";
+import {replayAvailable, uploadReplay} from "../../lib/sentry";
 
 const REPO = "https://github.com/TinnyTerr/file-upload";
 const COOLDOWN_MS = 60_000;
 
+const sentryRelease =
+    typeof __SENTRY_RELEASE__ !== "undefined" ? __SENTRY_RELEASE__ : "";
+const portfolioUrl =
+    typeof __PORTFOLIO_URL__ !== "undefined" ? __PORTFOLIO_URL__ : "";
+
 // `fileupload@<version>[+<sha>]`
-const [version = "", sha = ""] = __SENTRY_RELEASE__
+const [version = "", sha = ""] = sentryRelease
 	.replace(/^fileupload@/, "")
 	.split("+");
 
@@ -41,11 +46,11 @@ export function Footer() {
 				<span>© {new Date().getFullYear()} TinnyTerr</span>
 				<span aria-hidden>·</span>
 				<span>GPL-3.0-only</span>
-				{__PORTFOLIO_URL__ && (
+                {portfolioUrl && (
 					<>
 						<span aria-hidden>·</span>
 						<a
-							href={__PORTFOLIO_URL__}
+                            href={portfolioUrl}
 							target="_blank"
 							rel="noreferrer"
 							className={link}

@@ -1,16 +1,16 @@
-import { Link2 } from "lucide-react";
-import { Checkbox } from "public/src/components/ui/checkbox";
-import { EncryptionBadge } from "public/src/features/files/lib/fileMeta";
-import { formatBytes } from "public/src/lib/bytes";
-import { cn } from "public/src/lib/cn";
-import { formatDate } from "public/src/lib/time";
-import { useDropTarget } from "../../hooks/useDropTarget";
-import { useExplorer } from "../../hooks/useExplorer";
-import { type ColumnDef, columnWidth } from "../../lib/columns";
-import { type DriveItem, itemKey, itemName } from "../../lib/items";
-import { typeLabel } from "../../lib/typeLabel";
-import { InlineRename } from "./InlineRename";
-import { ItemThumb } from "./ItemThumb";
+import {Link2} from "lucide-react";
+import {Checkbox} from "../../../../components/ui/checkbox";
+import {EncryptionBadge} from "../../../files/lib/fileMeta";
+import {formatBytes} from "../../../../lib/bytes";
+import {cn} from "../../../../lib/cn";
+import {formatDate} from "../../../../lib/time";
+import {useDropTarget} from "../../hooks/useDropTarget";
+import {useExplorer} from "../../hooks/useExplorer";
+import {type ColumnDef, columnWidth} from "../../lib/columns";
+import {type DriveItem, itemKey, itemName} from "../../lib/items";
+import {typeLabel} from "../../lib/typeLabel";
+import {InlineRename} from "./InlineRename";
+import {ItemThumb} from "./ItemThumb";
 
 /** Just the modifier flags — the same shape `useDriveSelection.onItemClick`
  * takes, so a synthetic "toggle this one" can be expressed without faking a

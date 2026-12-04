@@ -1,7 +1,7 @@
-import { api } from "public/src/config/api";
-import type { AdminApiKey } from "public/src/features/apikeys/types";
-import type { Directory } from "public/src/features/directories/types";
-import type { FileObject } from "public/src/features/files/types";
+import {api} from "../../../config/api";
+import type {AdminApiKey} from "../../apikeys/types";
+import type {Directory} from "../../directories/types";
+import type {FileObject} from "../../files/types";
 import type {
 	AdminTorrentJob,
 	DebridSettingsInput,
@@ -9,7 +9,7 @@ import type {
 	SeedingSettingsInput,
 	SeedingStatus,
 	TorrentHostStatus,
-} from "public/src/features/torrents/types";
+} from "../../torrents/types";
 import type {
 	AdminInvite,
 	AdminUser,

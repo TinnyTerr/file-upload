@@ -1,9 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { adminService } from "../services/adminService";
-import type { BulkAction, BulkPreview } from "../types";
+import {useQueryClient} from "@tanstack/react-query";
+import {useCallback, useState} from "react";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {adminService} from "../services/adminService";
+import type {BulkAction, BulkPreview} from "../types";
 
 /**
  * Two-step preview → confirm flow for destructive bulk operations. Operates on

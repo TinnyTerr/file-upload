@@ -10,20 +10,17 @@ import {
 	Play,
 	Trash2,
 } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { FolderPicker } from "public/src/features/drive/components/FolderPicker";
-import { formatBytes } from "public/src/lib/bytes";
-import { formatDateTime, relativeTime } from "public/src/lib/time";
-import {
-	useDropboxReceived,
-	usePersistentDropboxes,
-} from "../hooks/usePersistentDropboxes";
-import { type DropboxSummary, withPassword } from "../services/dropboxService";
+import {useState} from "react";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {FolderPicker} from "../../drive/components/FolderPicker";
+import {formatBytes} from "../../../lib/bytes";
+import {formatDateTime, relativeTime} from "../../../lib/time";
+import {useDropboxReceived, usePersistentDropboxes,} from "../hooks/usePersistentDropboxes";
+import {type DropboxSummary, withPassword} from "../services/dropboxService";
 
 /** Persistent, password-guarded dropboxes: any number at once, each with its
  * own destination folder and a running record of what it received. */

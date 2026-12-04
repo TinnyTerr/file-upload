@@ -1,9 +1,9 @@
-import { ChevronRight, Folder, HardDrive, Loader2 } from "lucide-react";
-import { useState } from "react";
-import type { Directory } from "public/src/features/directories/types";
-import { cn } from "public/src/lib/cn";
-import { useDriveChildren } from "../hooks/useDrive";
-import type { DriveLocation } from "../types";
+import {ChevronRight, Folder, HardDrive, Loader2} from "lucide-react";
+import {useState} from "react";
+import type {Directory} from "../../directories/types";
+import {cn} from "../../../lib/cn";
+import {useDriveChildren} from "../hooks/useDrive";
+import type {DriveLocation} from "../types";
 
 interface NodeProps {
 	loc: DriveLocation;

@@ -1,13 +1,13 @@
-import { Clapperboard, KeyRound } from "lucide-react";
-import { useState } from "react";
-import { PageHeader } from "public/src/components/layout/PageHeader";
-import { Button } from "public/src/components/ui/button";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { useMediaLibrary } from "../hooks/useMedia";
-import type { MediaCollection } from "../types";
-import { MediaPosterCard } from "./MediaPosterCard";
-import { PlayKeyManager } from "./PlayKeyManager";
+import {Clapperboard, KeyRound} from "lucide-react";
+import {useState} from "react";
+import {PageHeader} from "../../../components/layout/PageHeader";
+import {Button} from "../../../components/ui/button";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {useMediaLibrary} from "../hooks/useMedia";
+import type {MediaCollection} from "../types";
+import {MediaPosterCard} from "./MediaPosterCard";
+import {PlayKeyManager} from "./PlayKeyManager";
 
 /** The library index — the "browse" surface. Renders for signed-out visitors
  * too, in which case it only ever contains public collections. */

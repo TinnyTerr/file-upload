@@ -1,11 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link2, Plus, Search, Ticket, Trash2 } from "lucide-react";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {Link2, Plus, Search, Ticket, Trash2} from "lucide-react";
 import type * as React from "react";
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
+import {useMemo, useState} from "react";
+import {toast} from "sonner";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
 import {
 	Dialog,
 	DialogContent,
@@ -13,27 +13,21 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { ListRow } from "public/src/components/ui/list-row";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Switch } from "public/src/components/ui/switch";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { errorMessage } from "public/src/config/api";
-import { formatBytes } from "public/src/lib/bytes";
-import { formatDate } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { adminService } from "../services/adminService";
-import type { AdminInvite } from "../types";
+} from "../../../components/ui/dialog";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {ListRow} from "../../../components/ui/list-row";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Switch} from "../../../components/ui/switch";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {errorMessage} from "../../../config/api";
+import {formatBytes} from "../../../lib/bytes";
+import {formatDate} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {adminService} from "../services/adminService";
+import type {AdminInvite} from "../types";
 
 const INVITES_KEY = ["admin", "invites"] as const;
 const GIB = 1024 * 1024 * 1024;

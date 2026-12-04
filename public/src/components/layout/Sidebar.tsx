@@ -1,14 +1,14 @@
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
-import { NavLink } from "react-router-dom";
-import { Button } from "public/src/components/ui/button";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { isFeatureEnabled } from "public/src/config/featureFlags";
-import { NAV_ITEMS } from "public/src/config/navigation";
-import { hasPermission } from "public/src/config/permissions";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { cn } from "public/src/lib/cn";
-import { Brand } from "./Brand";
-import { UserMenu } from "./UserMenu";
+import {PanelLeftClose, PanelLeftOpen} from "lucide-react";
+import {NavLink} from "react-router-dom";
+import {Button} from "../ui/button";
+import {Tooltip} from "../ui/tooltip";
+import {isFeatureEnabled} from "../../config/featureFlags";
+import {NAV_ITEMS} from "../../config/navigation";
+import {hasPermission} from "../../config/permissions";
+import {useAuth} from "../../features/auth/hooks/auth";
+import {cn} from "../../lib/cn";
+import {Brand} from "./Brand";
+import {UserMenu} from "./UserMenu";
 
 export function SidebarNav({
 	collapsed,

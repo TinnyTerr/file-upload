@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
-import { present } from "public/src/lib/present";
-import { type DriveItem, itemKey, itemName } from "../lib/items";
-import type { DriveActions } from "./useDriveActions";
-import type { DriveSelection } from "./useDriveSelection";
-import type { ExplorerPrefs, ViewMode } from "./useExplorerPrefs";
+import {useEffect, useRef} from "react";
+import {present} from "../../../lib/present";
+import {type DriveItem, itemKey, itemName} from "../lib/items";
+import type {DriveActions} from "./useDriveActions";
+import type {DriveSelection} from "./useDriveSelection";
+import type {ExplorerPrefs, ViewMode} from "./useExplorerPrefs";
 
 export interface KeyHandlers {
 	items: DriveItem[];

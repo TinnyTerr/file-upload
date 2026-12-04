@@ -1,34 +1,20 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-	Ban,
-	CheckCircle2,
-	KeyRound,
-	Monitor,
-	ShieldAlert,
-	Trash2,
-	UserCheck,
-} from "lucide-react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "public/src/components/ui/card";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { ListRow } from "public/src/components/ui/list-row";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { authClient } from "public/src/lib/authClient";
-import { formatDate } from "public/src/lib/time";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {Ban, CheckCircle2, KeyRound, Monitor, ShieldAlert, Trash2, UserCheck,} from "lucide-react";
+import {useState} from "react";
+import {useNavigate} from "react-router-dom";
+import {toast} from "sonner";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardHeader, CardTitle} from "../../../components/ui/card";
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "../../../components/ui/dialog";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {ListRow} from "../../../components/ui/list-row";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {useAuth} from "../../auth/hooks/auth";
+import {authClient} from "../../../lib/authClient";
+import {formatDate} from "../../../lib/time";
 
 interface BetterAuthUser {
 	id: string;

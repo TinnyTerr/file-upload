@@ -5,19 +5,13 @@
  *
  * Usage: bun run build.ts
  */
-import { execFileSync, spawnSync } from "node:child_process";
-import {
-	existsSync,
-	readdirSync,
-	readFileSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
-import { join } from "node:path";
-import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import {execFileSync, spawnSync} from "node:child_process";
+import {existsSync, readdirSync, readFileSync, rmSync, writeFileSync,} from "node:fs";
+import {join} from "node:path";
+import {brotliCompressSync, constants, gzipSync} from "node:zlib";
 
-const ENTRYPOINT = "src/client/index.html";
-const OUT_DIR = "public";
+const ENTRYPOINT = "public/index.html";
+const OUT_DIR = process.env.OUT_DIR ?? "dist";
 
 const env = (key: string): string | undefined => process.env[key] || undefined;
 
@@ -57,9 +51,10 @@ async function buildFrontend() {
 		outdir: OUT_DIR,
 		minify: true,
 		splitting: true,
+		loader: {".md": "text"},
 		sourcemap: uploadSourcemaps ? "external" : "none",
 		naming: {
-			entry: "assets/[name]-[hash].[ext]",
+			entry: "[name].[ext]",
 			chunk: "assets/[name]-[hash].[ext]",
 			asset: "assets/[name]-[hash].[ext]",
 		},

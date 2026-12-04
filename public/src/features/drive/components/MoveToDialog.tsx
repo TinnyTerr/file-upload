@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Button } from "public/src/components/ui/button";
+import {useEffect, useState} from "react";
+import {Button} from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -7,9 +7,9 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { type DriveItem, itemName } from "../lib/items";
-import { FolderPicker } from "./FolderPicker";
+} from "../../../components/ui/dialog";
+import {type DriveItem, itemName} from "../lib/items";
+import {FolderPicker} from "./FolderPicker";
 
 /** "Move to…" — the keyboard-and-mouse alternative to dragging a tile. */
 export function MoveToDialog({

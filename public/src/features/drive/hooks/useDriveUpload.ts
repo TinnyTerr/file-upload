@@ -1,15 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import {
-	createFolderKeyCheckBlob,
-	createFolderKeyMaterial,
-} from "public/src/features/directories/lib/folderKey";
-import { dirService } from "public/src/features/directories/services/dirService";
-import type { Directory } from "public/src/features/directories/types";
-import { performUpload } from "public/src/features/files/lib/uploadCore";
-import type { EncryptionMode, UploadOptions } from "public/src/features/files/types";
-import { useInvalidateDrive } from "./useDrive";
+import {useCallback, useEffect, useState} from "react";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {createFolderKeyCheckBlob, createFolderKeyMaterial,} from "../../directories/lib/folderKey";
+import {dirService} from "../../directories/services/dirService";
+import type {Directory} from "../../directories/types";
+import {performUpload} from "../../files/lib/uploadCore";
+import type {EncryptionMode, UploadOptions} from "../../files/types";
+import {useInvalidateDrive} from "./useDrive";
 
 export interface TreeProgress {
 	total: number;

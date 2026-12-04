@@ -1,24 +1,18 @@
-import { Globe, KeyRound, Lock, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { ListRow } from "public/src/components/ui/list-row";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { formatDate, relativeTime } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { useApiKeys } from "../hooks/useApiKeys";
-import type { NewApiKey } from "../types";
-import { NewKeyModal } from "./NewKeyModal";
+import {Globe, KeyRound, Lock, Plus, RotateCcw, Trash2} from "lucide-react";
+import {useState} from "react";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {ListRow} from "../../../components/ui/list-row";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {useAuth} from "../../auth/hooks/auth";
+import {formatDate, relativeTime} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {useApiKeys} from "../hooks/useApiKeys";
+import type {NewApiKey} from "../types";
+import {NewKeyModal} from "./NewKeyModal";
 
 export function ApiKeysSection() {
 	const { can } = useAuth();

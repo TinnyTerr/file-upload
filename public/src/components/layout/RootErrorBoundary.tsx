@@ -1,7 +1,7 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Button } from "public/src/components/ui/button";
-import { captureException } from "public/src/lib/sentry";
-import { ErrorPage } from "./ErrorPage";
+import {Component, type ErrorInfo, type ReactNode} from "react";
+import {Button} from "../ui/button";
+import {captureException} from "../../lib/sentry";
+import {ErrorPage} from "./ErrorPage";
 
 /** A dynamic `import()` that failed. After a deploy the shell is revalidated
  * (`Cache-Control: no-cache`) but an already-open tab still holds the *old*

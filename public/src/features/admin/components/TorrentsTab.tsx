@@ -1,33 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CloudDownload, Download, Trash2, Upload, User } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { ListRow } from "public/src/components/ui/list-row";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Switch } from "public/src/components/ui/switch";
-import { errorMessage } from "public/src/config/api";
-import type {
-	DebridSettingsInput,
-	DebridStatus,
-	SeedingSettingsInput,
-	SeedingStatus,
-} from "public/src/features/torrents/types";
-import { formatBytes } from "public/src/lib/bytes";
-import { relativeTime } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { adminService } from "../services/adminService";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {CloudDownload, Download, Trash2, Upload, User} from "lucide-react";
+import {useState} from "react";
+import {toast} from "sonner";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {ListRow} from "../../../components/ui/list-row";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Switch} from "../../../components/ui/switch";
+import {errorMessage} from "../../../config/api";
+import type {DebridSettingsInput, DebridStatus, SeedingSettingsInput, SeedingStatus,} from "../../torrents/types";
+import {formatBytes} from "../../../lib/bytes";
+import {relativeTime} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {adminService} from "../services/adminService";
 
 const BUSY = new Set([
 	"pending",

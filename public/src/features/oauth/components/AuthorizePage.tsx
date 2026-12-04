@@ -1,22 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, Check, ShieldCheck, X } from "lucide-react";
-import { useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardFooter,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { errorMessage } from "public/src/config/api";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { oauthService } from "../services/oauthService";
-import type { ConsentScope } from "../types";
+import {useQuery} from "@tanstack/react-query";
+import {AlertCircle, Check, ShieldCheck, X} from "lucide-react";
+import {useState} from "react";
+import {Navigate, useSearchParams} from "react-router-dom";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {errorMessage} from "../../../config/api";
+import {useAuth} from "../../auth/hooks/auth";
+import {oauthService} from "../services/oauthService";
+import type {ConsentScope} from "../types";
 
 /** Human wording for each scope. Unknown scopes fall back to their raw name --
  * the backend is the authority on which exist, and this map only affects

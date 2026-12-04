@@ -13,33 +13,23 @@ import {
 	ShieldCheck,
 	Trash2,
 } from "lucide-react";
-import { useState } from "react";
-import { PageHeader } from "public/src/components/layout/PageHeader";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "public/src/components/ui/tabs";
-import { formatBytes } from "public/src/lib/bytes";
-import { formatDate, relativeTime } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import {
-	useClusterNodes,
-	useClusterSelf,
-	useClusterToken,
-} from "../hooks/useCluster";
-import type { ClusterHalt } from "../types";
-import { ActivityView } from "./ActivityView";
+import {useState} from "react";
+import {PageHeader} from "../../../components/layout/PageHeader";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Tabs, TabsContent, TabsList, TabsTrigger} from "../../../components/ui/tabs";
+import {formatBytes} from "../../../lib/bytes";
+import {formatDate, relativeTime} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {useClusterNodes, useClusterSelf, useClusterToken,} from "../hooks/useCluster";
+import type {ClusterHalt} from "../types";
+import {ActivityView} from "./ActivityView";
 
 function haltLabel(scope: string): string {
 	if (scope === "global") return "All uploads halted";

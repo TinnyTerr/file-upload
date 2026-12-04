@@ -1,5 +1,5 @@
-import { present } from "public/src/lib/present";
-import type { DriveItem } from "./items";
+import {present} from "../../../lib/present";
+import type {DriveItem} from "./items";
 
 /** Specific enough to be worth a column. Anything unlisted falls back to the
  * subtype ("x-tar" → "TAR file") or the extension. */

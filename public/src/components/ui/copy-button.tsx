@@ -1,10 +1,10 @@
-import { Check, Copy } from "lucide-react";
+import {Check, Copy} from "lucide-react";
 import * as React from "react";
-import { toast } from "sonner";
-import { cn } from "public/src/lib/cn";
-import { copyToClipboard } from "public/src/lib/copy";
-import { Button, type ButtonProps } from "./button";
-import { Tooltip } from "./tooltip";
+import {toast} from "sonner";
+import {cn} from "../../lib/cn";
+import {copyToClipboard} from "../../lib/copy";
+import {Button, type ButtonProps} from "./button";
+import {Tooltip} from "./tooltip";
 
 interface CopyButtonProps extends Omit<ButtonProps, "onClick" | "children"> {
 	value: string;

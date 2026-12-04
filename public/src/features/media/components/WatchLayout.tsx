@@ -1,10 +1,10 @@
-import { Link, Outlet } from "react-router-dom";
-import { AppShell } from "public/src/components/layout/AppShell";
-import { Brand } from "public/src/components/layout/Brand";
-import { Footer } from "public/src/components/layout/Footer";
-import { FullPageSpinner } from "public/src/components/layout/FullPageSpinner";
-import { Button } from "public/src/components/ui/button";
-import { useAuth } from "public/src/features/auth/hooks/auth";
+import {Link, Outlet} from "react-router-dom";
+import {AppShell} from "../../../components/layout/AppShell";
+import {Brand} from "../../../components/layout/Brand";
+import {Footer} from "../../../components/layout/Footer";
+import {FullPageSpinner} from "../../../components/layout/FullPageSpinner";
+import {Button} from "../../../components/ui/button";
+import {useAuth} from "../../auth/hooks/auth";
 
 /** The library is the one surface serving both audiences, so it can't sit
  * under `RequireAuth`: a visitor following a link to a public collection has to

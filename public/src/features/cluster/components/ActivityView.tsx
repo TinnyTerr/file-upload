@@ -1,24 +1,13 @@
-import { Activity } from "lucide-react";
-import { useState } from "react";
-import { Badge } from "public/src/components/ui/badge";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { Switch } from "public/src/components/ui/switch";
-import { cn } from "public/src/lib/cn";
-import { useClusterNodes } from "../hooks/useCluster";
-import { useClusterActivity } from "../hooks/useClusterActivity";
-import type { ActivityStore } from "../lib/activityStore";
-import type {
-	ActivityComponent,
-	ActivityJob,
-	ActivitySpan,
-	FinishedSpan,
-} from "../types";
+import {Activity} from "lucide-react";
+import {useState} from "react";
+import {Badge} from "../../../components/ui/badge";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {Switch} from "../../../components/ui/switch";
+import {cn} from "../../../lib/cn";
+import {useClusterNodes} from "../hooks/useCluster";
+import {useClusterActivity} from "../hooks/useClusterActivity";
+import type {ActivityStore} from "../lib/activityStore";
+import type {ActivityComponent, ActivityJob, ActivitySpan, FinishedSpan,} from "../types";
 
 /** How long a finished request keeps its row (and edges) on the diagram. */
 const LINGER_MS = 4000;

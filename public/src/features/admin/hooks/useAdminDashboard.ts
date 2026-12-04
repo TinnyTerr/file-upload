@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { adminService } from "../services/adminService";
-import type { LifecycleJob } from "../types";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {adminService} from "../services/adminService";
+import type {LifecycleJob} from "../types";
 
 const adminKeys = {
 	disk: ["admin", "disk"] as const,

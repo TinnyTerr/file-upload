@@ -1,5 +1,5 @@
 import { Boxes } from "lucide-react";
-import { cn } from "public/src/lib/cn";
+import {cn} from "../../lib/cn";
 
 /** App wordmark + logo. */
 export function Brand({

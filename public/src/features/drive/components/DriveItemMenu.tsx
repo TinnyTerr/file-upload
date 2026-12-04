@@ -10,8 +10,8 @@ import {
 import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
-} from "public/src/components/ui/dropdown-menu";
-import { isKeyHeldByUser } from "public/src/features/files/types";
+} from "../../../components/ui/dropdown-menu";
+import {isKeyHeldByUser} from "../../files/types";
 import type { DriveItem } from "../lib/items";
 
 export interface DriveActions {

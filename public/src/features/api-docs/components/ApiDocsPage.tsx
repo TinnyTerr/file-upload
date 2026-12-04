@@ -1,12 +1,12 @@
-import { BookText, FileDown } from "lucide-react";
-import { useMemo } from "react";
-import { PageHeader } from "public/src/components/layout/PageHeader";
-import { Button } from "public/src/components/ui/button";
-import { Card, CardContent } from "public/src/components/ui/card";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import { apiPath } from "public/src/config/api";
-import { apiDocsBody } from "../apiDocs";
-import { extractHeadings, Markdown } from "./Markdown";
+import {BookText, FileDown} from "lucide-react";
+import {useMemo} from "react";
+import {PageHeader} from "../../../components/layout/PageHeader";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent} from "../../../components/ui/card";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {apiPath} from "../../../config/api";
+import {apiDocsBody} from "../apiDocs";
+import {extractHeadings, Markdown} from "./Markdown";
 
 /** The docs are authored once in `docs/api.md`, bundled into this page at
  * build time (see ../apiDocs.ts) and served raw from GET /api/docs.md. There

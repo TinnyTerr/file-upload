@@ -1,9 +1,9 @@
-import { api, apiPath } from "public/src/config/api";
-import type { EncryptionMode } from "public/src/features/files/types";
+import {api, apiPath} from "../../../config/api";
+import type {EncryptionMode} from "../../files/types";
 import {
 	CHUNKED_DOWNLOAD_THRESHOLD,
-	type DownloadProgress,
 	downloadErrorMessage,
+	type DownloadProgress,
 	rangedDownload,
 } from "../lib/downloadCore";
 

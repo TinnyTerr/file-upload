@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from "react";
-import { verifyFolderKey } from "public/src/features/directories/lib/folderKey";
-import type { EncryptionMode } from "public/src/features/files/types";
-import { publicDirService } from "../services/publicDirService";
+import {useCallback, useRef, useState} from "react";
+import {verifyFolderKey} from "../../directories/lib/folderKey";
+import type {EncryptionMode} from "../../files/types";
+import {publicDirService} from "../services/publicDirService";
 
 export interface HeldKey {
 	/** `server` secrets travel as `?ek=`; `client` keys are used locally. */

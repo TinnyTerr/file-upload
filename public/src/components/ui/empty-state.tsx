@@ -1,5 +1,5 @@
-import type { LucideIcon } from "lucide-react";
-import { cn } from "public/src/lib/cn";
+import type {LucideIcon} from "lucide-react";
+import {cn} from "../../lib/cn";
 
 /** Illustrative placeholder for empty lists/tables. */
 export function EmptyState({

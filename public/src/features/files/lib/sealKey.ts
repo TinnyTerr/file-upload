@@ -1,4 +1,4 @@
-import { base64UrlToBytes } from "public/src/lib/base64url";
+import {base64UrlToBytes} from "../../../lib/base64url";
 
 /**
  * Rederiving a Seal & Forget key from the password it was sealed with.

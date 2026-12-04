@@ -1,18 +1,12 @@
-import { AlertCircle, ShieldAlert } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { PasswordStrengthMeter } from "public/src/components/ui/password-strength-meter";
-import { useAuth } from "../hooks/auth";
-import { useChangeCredentials } from "../hooks/useChangeCredentials";
+import {AlertCircle, ShieldAlert} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {PasswordStrengthMeter} from "../../../components/ui/password-strength-meter";
+import {useAuth} from "../hooks/auth";
+import {useChangeCredentials} from "../hooks/useChangeCredentials";
 
 export function ChangePage() {
 	const { user, mustChangeCredentials } = useAuth();

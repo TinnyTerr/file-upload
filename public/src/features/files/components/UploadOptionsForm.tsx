@@ -1,21 +1,15 @@
-import { ChevronDown, Info } from "lucide-react";
-import { useState } from "react";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { Switch } from "public/src/components/ui/switch";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { FolderPicker } from "public/src/features/drive/components/FolderPicker";
-import { cn } from "public/src/lib/cn";
-import { parseDuration } from "public/src/lib/time";
-import type { EncryptionMode, UploadOptions } from "../types";
+import {ChevronDown, Info} from "lucide-react";
+import {useState} from "react";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {Switch} from "../../../components/ui/switch";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {useAuth} from "../../auth/hooks/auth";
+import {FolderPicker} from "../../drive/components/FolderPicker";
+import {cn} from "../../../lib/cn";
+import {parseDuration} from "../../../lib/time";
+import type {EncryptionMode, UploadOptions} from "../types";
 
 export interface UploadFormState {
 	encryption_mode: EncryptionMode;

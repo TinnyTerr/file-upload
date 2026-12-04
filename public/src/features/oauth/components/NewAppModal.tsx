@@ -1,6 +1,6 @@
-import { AlertTriangle } from "lucide-react";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
+import {AlertTriangle} from "lucide-react";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
 import {
 	Dialog,
 	DialogContent,
@@ -8,8 +8,8 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import type { NewOauthApp } from "../types";
+} from "../../../components/ui/dialog";
+import type {NewOauthApp} from "../types";
 
 function Field({ label, value }: { label: string; value: string }) {
 	return (

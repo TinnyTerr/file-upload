@@ -1,6 +1,6 @@
-import { Globe, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
-import type { EncryptionMode } from "public/src/features/files/types";
-import { cn } from "public/src/lib/cn";
+import {Globe, ShieldAlert, ShieldCheck, ShieldX} from "lucide-react";
+import type {EncryptionMode} from "../../files/types";
+import {cn} from "../../../lib/cn";
 
 export function EncryptionBanner({
 	mode,

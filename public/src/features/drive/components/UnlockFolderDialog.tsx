@@ -1,6 +1,6 @@
-import { KeyRound } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
+import {KeyRound} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -8,14 +8,14 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { errorMessage } from "public/src/config/api";
-import { verifyFolderKey } from "public/src/features/directories/lib/folderKey";
-import type { Directory } from "public/src/features/directories/types";
-import { bytesToBase64Url } from "public/src/lib/base64url";
-import { useRevealedKeys } from "../hooks/useRevealedKeys";
+} from "../../../components/ui/dialog";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {errorMessage} from "../../../config/api";
+import {verifyFolderKey} from "../../directories/lib/folderKey";
+import type {Directory} from "../../directories/types";
+import {bytesToBase64Url} from "../../../lib/base64url";
+import {useRevealedKeys} from "../hooks/useRevealedKeys";
 
 /** Pull the key out of a pasted share URL, or accept a bare key. */
 function extractClientKey(value: string): string {

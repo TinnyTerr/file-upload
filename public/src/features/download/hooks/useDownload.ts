@@ -1,11 +1,11 @@
-import { useCallback, useState } from "react";
-import { toast } from "sonner";
-import type { EncryptionMode } from "public/src/features/files/types";
-import { base64UrlToBytes } from "public/src/lib/base64url";
-import { saveBlob } from "public/src/lib/download";
-import { present } from "public/src/lib/present";
-import { decryptBlob } from "public/src/workers/aeadClient";
-import { publicService, rawPath } from "../services/publicService";
+import {useCallback, useState} from "react";
+import {toast} from "sonner";
+import type {EncryptionMode} from "../../files/types";
+import {base64UrlToBytes} from "../../../lib/base64url";
+import {saveBlob} from "../../../lib/download";
+import {present} from "../../../lib/present";
+import {decryptBlob} from "../../../workers/aeadClient";
+import {publicService, rawPath} from "../services/publicService";
 
 export type DownloadStatus =
 	| "idle"

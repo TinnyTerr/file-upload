@@ -1,18 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import type { ShareEntry } from "public/src/features/files/components/ShareModal";
-import {
-	fileUrl,
-	folderUrl,
-	rawUrl,
-	shareUrl,
-} from "public/src/features/files/lib/shareUrl";
-import { present } from "public/src/lib/present";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { type DriveItem, itemKey, itemName } from "../lib/items";
-import { drivePath } from "../types";
-import { useDriveMutations } from "./useDriveMutations";
-import { useRevealedKeys } from "./useRevealedKeys";
+import {useCallback, useMemo, useState} from "react";
+import {useNavigate} from "react-router-dom";
+import type {ShareEntry} from "../../files/components/ShareModal";
+import {fileUrl, folderUrl, rawUrl, shareUrl,} from "../../files/lib/shareUrl";
+import {present} from "../../../lib/present";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {type DriveItem, itemKey, itemName} from "../lib/items";
+import {drivePath} from "../types";
+import {useDriveMutations} from "./useDriveMutations";
+import {useRevealedKeys} from "./useRevealedKeys";
 
 /** Everything the explorer can do to an item, in one place.
  *

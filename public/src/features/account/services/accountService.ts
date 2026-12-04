@@ -1,5 +1,5 @@
-import { api, apiPath } from "public/src/config/api";
-import type { CurrentUser } from "../types";
+import {api, apiPath} from "../../../config/api";
+import type {CurrentUser} from "../types";
 
 export const accountService = {
 	me: () => api.get<CurrentUser>("/account/me"),

@@ -1,8 +1,8 @@
-import { KeyRound, TriangleAlert } from "lucide-react";
+import {KeyRound, TriangleAlert} from "lucide-react";
 import type * as React from "react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import { CopyButton } from "public/src/components/ui/copy-button";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
+import {CopyButton} from "../../../components/ui/copy-button";
 import {
 	Dialog,
 	DialogContent,
@@ -10,20 +10,14 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { Switch } from "public/src/components/ui/switch";
-import { formatDateTime } from "public/src/lib/time";
-import { usePlayKeys } from "../hooks/useMedia";
-import type { MintedPlayKey } from "../types";
+} from "../../../components/ui/dialog";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {Switch} from "../../../components/ui/switch";
+import {formatDateTime} from "../../../lib/time";
+import {usePlayKeys} from "../hooks/useMedia";
+import type {MintedPlayKey} from "../types";
 
 const TTL_OPTIONS = [
 	{ value: "3600", label: "1 hour" },

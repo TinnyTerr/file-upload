@@ -1,32 +1,17 @@
-import {
-	ChevronDown,
-	FileUp,
-	FolderUp,
-	Globe,
-	Inbox,
-	Settings2,
-	Upload,
-} from "lucide-react";
-import { useRef, useState } from "react";
-import { Button } from "public/src/components/ui/button";
+import {ChevronDown, FileUp, FolderUp, Globe, Inbox, Settings2, Upload,} from "lucide-react";
+import {useRef, useState} from "react";
+import {Button} from "../../../../components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "public/src/components/ui/dropdown-menu";
-import {
-	Popover,
-	PopoverAnchor,
-	PopoverContent,
-} from "public/src/components/ui/popover";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import type { Directory } from "public/src/features/directories/types";
-import {
-	type UploadFormState,
-	UploadOptionsForm,
-} from "public/src/features/files/components/UploadOptionsForm";
+} from "../../../../components/ui/dropdown-menu";
+import {Popover, PopoverAnchor, PopoverContent,} from "../../../../components/ui/popover";
+import {Tooltip} from "../../../../components/ui/tooltip";
+import type {Directory} from "../../../directories/types";
+import {type UploadFormState, UploadOptionsForm,} from "../../../files/components/UploadOptionsForm";
 
 /** What files uploaded here will be encrypted with, in words. */
 function inheritedNotice(dir: Directory): string {

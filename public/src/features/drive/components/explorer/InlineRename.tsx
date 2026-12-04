@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { cn } from "public/src/lib/cn";
+import {useEffect, useRef, useState} from "react";
+import {cn} from "../../../../lib/cn";
 
 /**
  * Edit-in-place, the way F2 works in Explorer.

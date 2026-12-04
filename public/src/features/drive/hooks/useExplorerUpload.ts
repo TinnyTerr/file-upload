@@ -1,18 +1,14 @@
-import { useCallback, useState } from "react";
-import { toast } from "sonner";
-import type { Directory } from "public/src/features/directories/types";
-import type { ShareEntry } from "public/src/features/files/components/ShareModal";
-import {
-	defaultFormState,
-	toUploadOptions,
-	type UploadFormState,
-} from "public/src/features/files/components/UploadOptionsForm";
-import { useUpload } from "public/src/features/files/hooks/useUpload";
-import { outcomeToShareEntry } from "public/src/features/files/lib/shareMapping";
-import { isKeyHeldByUser } from "public/src/features/files/types";
-import { base64UrlToBytes, bytesToBase64Url } from "public/src/lib/base64url";
-import { useDriveTreeUpload } from "./useDriveUpload";
-import { useRevealedKeys } from "./useRevealedKeys";
+import {useCallback, useState} from "react";
+import {toast} from "sonner";
+import type {Directory} from "../../directories/types";
+import type {ShareEntry} from "../../files/components/ShareModal";
+import {defaultFormState, toUploadOptions, type UploadFormState,} from "../../files/components/UploadOptionsForm";
+import {useUpload} from "../../files/hooks/useUpload";
+import {outcomeToShareEntry} from "../../files/lib/shareMapping";
+import {isKeyHeldByUser} from "../../files/types";
+import {base64UrlToBytes, bytesToBase64Url} from "../../../lib/base64url";
+import {useDriveTreeUpload} from "./useDriveUpload";
+import {useRevealedKeys} from "./useRevealedKeys";
 
 /** Something the user asked to upload that is waiting on a folder key. */
 interface Pending {

@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { torrentsService } from "../services/torrentsService";
-import type { AddTorrentInput, TorrentJob } from "../types";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {torrentsService} from "../services/torrentsService";
+import type {AddTorrentInput, TorrentJob} from "../types";
 
 const LIST_QUERY = ["torrents", "list"] as const;
 const CONFIG_QUERY = ["torrents", "config"] as const;

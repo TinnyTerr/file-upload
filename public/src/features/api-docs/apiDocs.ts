@@ -12,7 +12,7 @@
  * module load from the page's own origin, which is the same value.
  */
 
-import rawApiDocs from "@docs/api.md?raw";
+import rawApiDocs from "../../../../docs/api.md";
 
 function substituteOrigin(text: string): string {
 	const baseUrl =

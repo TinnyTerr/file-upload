@@ -1,6 +1,6 @@
-import { Clapperboard } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Button } from "public/src/components/ui/button";
+import {Clapperboard} from "lucide-react";
+import {useEffect, useState} from "react";
+import {Button} from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -8,17 +8,11 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { Label } from "public/src/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { useMediaCuration } from "../hooks/useMedia";
-import type { MediaKind, MediaVisibility } from "../types";
+} from "../../../components/ui/dialog";
+import {Label} from "../../../components/ui/label";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {useMediaCuration} from "../hooks/useMedia";
+import type {MediaKind, MediaVisibility} from "../types";
 
 export interface PublishTarget {
 	directoryId: number;

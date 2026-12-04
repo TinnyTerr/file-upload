@@ -1,6 +1,6 @@
-import { X } from "lucide-react";
-import { Button } from "public/src/components/ui/button";
-import { cn } from "public/src/lib/cn";
+import {X} from "lucide-react";
+import {Button} from "../../../components/ui/button";
+import {cn} from "../../../lib/cn";
 
 /** Floating action bar that animates in when rows are selected. */
 export function BulkBar({

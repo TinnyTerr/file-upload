@@ -1,10 +1,10 @@
-import { AlertCircle, CheckCircle2, Lock, RotateCw, X } from "lucide-react";
-import { Button } from "public/src/components/ui/button";
-import { Progress } from "public/src/components/ui/progress";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { formatBytes } from "public/src/lib/bytes";
-import { formatEta } from "public/src/lib/time";
-import type { UploadItem } from "../hooks/useUpload";
+import {AlertCircle, CheckCircle2, Lock, RotateCw, X} from "lucide-react";
+import {Button} from "../../../components/ui/button";
+import {Progress} from "../../../components/ui/progress";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {formatBytes} from "../../../lib/bytes";
+import {formatEta} from "../../../lib/time";
+import type {UploadItem} from "../hooks/useUpload";
 
 const PHASE_LABEL: Record<string, string> = {
 	queued: "Queued",

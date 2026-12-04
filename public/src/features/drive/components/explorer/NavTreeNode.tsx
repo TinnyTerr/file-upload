@@ -1,13 +1,13 @@
-import { ChevronRight, Folder, FolderOpen, HardDrive } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { ContextMenu } from "public/src/components/ui/context-menu";
-import type { Directory } from "public/src/features/directories/types";
-import { cn } from "public/src/lib/cn";
-import { useDriveChildren } from "../../hooks/useDrive";
-import { useDropTarget } from "../../hooks/useDropTarget";
-import { useExplorer } from "../../hooks/useExplorer";
-import type { DriveItem } from "../../lib/items";
-import { type DriveLocation, drivePath } from "../../types";
+import {ChevronRight, Folder, FolderOpen, HardDrive} from "lucide-react";
+import {useNavigate} from "react-router-dom";
+import {ContextMenu} from "../../../../components/ui/context-menu";
+import type {Directory} from "../../../directories/types";
+import {cn} from "../../../../lib/cn";
+import {useDriveChildren} from "../../hooks/useDrive";
+import {useDropTarget} from "../../hooks/useDropTarget";
+import {useExplorer} from "../../hooks/useExplorer";
+import type {DriveItem} from "../../lib/items";
+import {type DriveLocation, drivePath} from "../../types";
 
 export interface NavTreeNodeProps {
 	loc: DriveLocation;

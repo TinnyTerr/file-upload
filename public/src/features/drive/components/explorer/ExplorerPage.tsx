@@ -1,81 +1,56 @@
-import {
-	lazy,
-	type ReactNode,
-	Suspense,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ContextMenu } from "public/src/components/ui/context-menu";
-import {
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogHeader,
-	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import type { Directory } from "public/src/features/directories/types";
-import { present } from "public/src/lib/present";
-import { useClipboard } from "../../hooks/useClipboard";
-import { useDriveChildren, useInvalidateDrive } from "../../hooks/useDrive";
-import { useDriveActions } from "../../hooks/useDriveActions";
-import { useDriveSelection } from "../../hooks/useDriveSelection";
-import {
-	DropContext,
-	type DropContextValue,
-	type DropZone,
-	zoneDirectoryId,
-} from "../../hooks/useDropTarget";
-import { ExplorerContext } from "../../hooks/useExplorer";
-import { useExplorerKeys } from "../../hooks/useExplorerKeys";
-import { useExplorerPrefs } from "../../hooks/useExplorerPrefs";
-import { useExplorerUpload } from "../../hooks/useExplorerUpload";
-import { useNavHistory } from "../../hooks/useNavHistory";
-import { readDroppedItems } from "../../lib/dropEntries";
-import {
-	type DriveItem,
-	itemKey,
-	itemName,
-	itemsOf,
-	parseDrag,
-} from "../../lib/items";
-import { sortItems } from "../../lib/sorting";
-import { drivePath, parseLocation } from "../../types";
-import { DriveItemMenu } from "../DriveItemMenu";
-import { AddressBar } from "./AddressBar";
-import { BackgroundMenuItems } from "./BackgroundMenu";
-import { CommandBar } from "./CommandBar";
-import { DetailsPane } from "./DetailsPane";
-import { DropOverlay } from "./DropOverlay";
-import { ExplorerShell } from "./ExplorerShell";
-import { FileList } from "./FileList";
-import { NavTree } from "./NavTree";
-import { StatusBar } from "./StatusBar";
-import { NewMenu, UploadMenu } from "./UploadMenu";
+import {lazy, type ReactNode, Suspense, useCallback, useMemo, useRef, useState,} from "react";
+import {useNavigate, useParams} from "react-router-dom";
+import {ContextMenu} from "../../../../components/ui/context-menu";
+import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "../../../../components/ui/dialog";
+import {useAuth} from "../../../auth/hooks/auth";
+import type {Directory} from "../../../directories/types";
+import {present} from "../../../../lib/present";
+import {useClipboard} from "../../hooks/useClipboard";
+import {useDriveChildren, useInvalidateDrive} from "../../hooks/useDrive";
+import {useDriveActions} from "../../hooks/useDriveActions";
+import {useDriveSelection} from "../../hooks/useDriveSelection";
+import {DropContext, type DropContextValue, type DropZone, zoneDirectoryId,} from "../../hooks/useDropTarget";
+import {ExplorerContext} from "../../hooks/useExplorer";
+import {useExplorerKeys} from "../../hooks/useExplorerKeys";
+import {useExplorerPrefs} from "../../hooks/useExplorerPrefs";
+import {useExplorerUpload} from "../../hooks/useExplorerUpload";
+import {useNavHistory} from "../../hooks/useNavHistory";
+import {readDroppedItems} from "../../lib/dropEntries";
+import {type DriveItem, itemKey, itemName, itemsOf, parseDrag,} from "../../lib/items";
+import {sortItems} from "../../lib/sorting";
+import {drivePath, parseLocation} from "../../types";
+import {DriveItemMenu} from "../DriveItemMenu";
+import {AddressBar} from "./AddressBar";
+import {BackgroundMenuItems} from "./BackgroundMenu";
+import {CommandBar} from "./CommandBar";
+import {DetailsPane} from "./DetailsPane";
+import {DropOverlay} from "./DropOverlay";
+import {ExplorerShell} from "./ExplorerShell";
+import {FileList} from "./FileList";
+import {NavTree} from "./NavTree";
+import {StatusBar} from "./StatusBar";
+import {NewMenu, UploadMenu} from "./UploadMenu";
 
 // Dialogs nothing needs until a user opens one. Kept out of the explorer chunk
 // (the folder picker, share modal and QR renderer are a large share of it);
 // `Deferred` only mounts them once their `open` has been true.
 const CreateFolderDialog = lazy(() =>
-	import("public/src/features/directories/components/CreateFolderDialog").then((x) => ({
+    import("../../../directories/components/CreateFolderDialog").then((x) => ({
 		default: x.CreateFolderDialog,
 	})),
 );
 const ReceiveMode = lazy(() =>
-	import("public/src/features/files/components/modes/ReceiveMode").then((x) => ({
+    import("../../../files/components/modes/ReceiveMode").then((x) => ({
 		default: x.ReceiveMode,
 	})),
 );
 const RemoteMode = lazy(() =>
-	import("public/src/features/files/components/modes/RemoteMode").then((x) => ({
+    import("../../../files/components/modes/RemoteMode").then((x) => ({
 		default: x.RemoteMode,
 	})),
 );
 const ShareModal = lazy(() =>
-	import("public/src/features/files/components/ShareModal").then((x) => ({
+    import("../../../files/components/ShareModal").then((x) => ({
 		default: x.ShareModal,
 	})),
 );

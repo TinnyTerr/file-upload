@@ -1,22 +1,11 @@
-import { Activity, Gauge, Radio } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "public/src/components/ui/card";
-import { Input } from "public/src/components/ui/input";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import {
-	CHUNK_MAX,
-	CHUNK_MIN,
-	nextChunkLength,
-	TARGET_CHUNK_SECONDS,
-} from "public/src/features/files/lib/chunkPlanner";
-import { useConnectionTest } from "../hooks/useConnectionTest";
+import {Activity, Gauge, Radio} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardHeader, CardTitle} from "../../../components/ui/card";
+import {Input} from "../../../components/ui/input";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {CHUNK_MAX, CHUNK_MIN, nextChunkLength, TARGET_CHUNK_SECONDS,} from "../../files/lib/chunkPlanner";
+import {useConnectionTest} from "../hooks/useConnectionTest";
 
 const MIB = 1024 * 1024;
 const KIB = 1024;

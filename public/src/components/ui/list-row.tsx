@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "public/src/lib/cn";
+import {cn} from "../../lib/cn";
 
 export interface ListRowProps {
 	/** Leading slot — icon tile or avatar, rendered before the main content. */

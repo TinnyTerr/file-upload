@@ -1,9 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
-import { BarChart3, ChevronDown } from "lucide-react";
-import { useState } from "react";
-import { api } from "public/src/config/api";
-import { cn } from "public/src/lib/cn";
-import { formatDateTime } from "public/src/lib/time";
+import {useQuery} from "@tanstack/react-query";
+import {BarChart3, ChevronDown} from "lucide-react";
+import {useState} from "react";
+import {api} from "../../../config/api";
+import {cn} from "../../../lib/cn";
+import {formatDateTime} from "../../../lib/time";
 
 type Kind = "file" | "dir";
 

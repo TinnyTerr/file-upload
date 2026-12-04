@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react";
-import { errorMessage } from "public/src/config/api";
+import {useCallback, useRef, useState} from "react";
+import {errorMessage} from "../../../config/api";
 import {
 	foldRate,
 	isTooLarge,
@@ -8,8 +8,8 @@ import {
 	RangeQueue,
 	retryLength,
 	SizeLimit,
-} from "public/src/features/files/lib/chunkPlanner";
-import { connectionService } from "../services/connectionService";
+} from "../../files/lib/chunkPlanner";
+import {connectionService} from "../services/connectionService";
 
 export interface TraceRow {
 	n: number;

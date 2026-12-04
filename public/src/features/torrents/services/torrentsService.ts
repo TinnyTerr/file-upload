@@ -1,5 +1,5 @@
-import { api } from "public/src/config/api";
-import type { AddTorrentInput, TorrentConfig, TorrentJob } from "../types";
+import {api} from "../../../config/api";
+import type {AddTorrentInput, TorrentConfig, TorrentJob} from "../types";
 
 export const torrentsService = {
 	config: () => api.get<TorrentConfig>("/torrents/config"),

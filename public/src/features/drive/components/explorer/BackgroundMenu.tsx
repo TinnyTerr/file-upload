@@ -1,9 +1,5 @@
-import { Clipboard, FolderPlus, RotateCw } from "lucide-react";
-import {
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuShortcut,
-} from "public/src/components/ui/dropdown-menu";
+import {Clipboard, FolderPlus, RotateCw} from "lucide-react";
+import {DropdownMenuItem, DropdownMenuSeparator, DropdownMenuShortcut,} from "../../../../components/ui/dropdown-menu";
 
 /** Right-clicking the empty background of the listing. */
 export function BackgroundMenuItems({

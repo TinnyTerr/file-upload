@@ -1,13 +1,13 @@
-import { Info, Upload } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { FolderPicker } from "public/src/features/drive/components/FolderPicker";
-import { useRemoteUpload } from "../../hooks/useRemoteUpload";
-import { fileUrl } from "../../lib/shareUrl";
-import { type ShareEntry, ShareModal } from "../ShareModal";
+import {Info, Upload} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../../../../components/ui/button";
+import {Input} from "../../../../components/ui/input";
+import {Label} from "../../../../components/ui/label";
+import {Tooltip} from "../../../../components/ui/tooltip";
+import {FolderPicker} from "../../../drive/components/FolderPicker";
+import {useRemoteUpload} from "../../hooks/useRemoteUpload";
+import {fileUrl} from "../../lib/shareUrl";
+import {type ShareEntry, ShareModal} from "../ShareModal";
 
 export function RemoteMode() {
 	const [url, setUrl] = useState("");

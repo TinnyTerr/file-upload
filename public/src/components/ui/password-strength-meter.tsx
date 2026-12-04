@@ -1,5 +1,5 @@
-import { passwordStrength, type StrengthLabel } from "public/src/lib/passwordStrength";
-import { Progress } from "./progress";
+import {passwordStrength, type StrengthLabel} from "../../lib/passwordStrength";
+import {Progress} from "./progress";
 
 const LABEL: Record<StrengthLabel, string> = {
 	weak: "Weak",

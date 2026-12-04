@@ -1,38 +1,29 @@
-import { Download, FileWarning, Hash, Save, Terminal } from "lucide-react";
-import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { Card, CardContent } from "public/src/components/ui/card";
-import { CopyButton } from "public/src/components/ui/copy-button";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Progress } from "public/src/components/ui/progress";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { UserAvatar } from "public/src/components/ui/user-avatar";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { useSaveToMyFiles } from "public/src/features/files/hooks/useFiles";
-import { iconForType } from "public/src/features/files/lib/fileMeta";
-import {
-	deriveSealKey,
-	isSupportedSealKdf,
-} from "public/src/features/files/lib/sealKey";
-import { formatBytes } from "public/src/lib/bytes";
-import { readClientKeyFromHash, readServerKeyFromQuery } from "public/src/lib/download";
-import { relativeTime } from "public/src/lib/time";
-import { usePageTitle } from "public/src/lib/usePageTitle";
-import { useDownload } from "../hooks/useDownload";
-import { useFileInfo } from "../hooks/useFileInfo";
-import { rawPath } from "../services/publicService";
-import { EncryptionBanner } from "./EncryptionBanner";
-import { FilePreview } from "./FilePreview";
+import {Download, FileWarning, Hash, Save, Terminal} from "lucide-react";
+import {useMemo, useState} from "react";
+import {useParams} from "react-router-dom";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent} from "../../../components/ui/card";
+import {CopyButton} from "../../../components/ui/copy-button";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Progress} from "../../../components/ui/progress";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {UserAvatar} from "../../../components/ui/user-avatar";
+import {useAuth} from "../../auth/hooks/auth";
+import {useSaveToMyFiles} from "../../files/hooks/useFiles";
+import {iconForType} from "../../files/lib/fileMeta";
+import {deriveSealKey, isSupportedSealKdf,} from "../../files/lib/sealKey";
+import {formatBytes} from "../../../lib/bytes";
+import {readClientKeyFromHash, readServerKeyFromQuery} from "../../../lib/download";
+import {relativeTime} from "../../../lib/time";
+import {usePageTitle} from "../../../lib/usePageTitle";
+import {useDownload} from "../hooks/useDownload";
+import {useFileInfo} from "../hooks/useFileInfo";
+import {rawPath} from "../services/publicService";
+import {EncryptionBanner} from "./EncryptionBanner";
+import {FilePreview} from "./FilePreview";
 
 export function DownloadPage() {
 	const { slug = "" } = useParams();

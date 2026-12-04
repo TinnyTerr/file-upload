@@ -13,10 +13,10 @@ import {
 	Sparkles,
 	Users2,
 } from "lucide-react";
-import { Card, CardContent } from "public/src/components/ui/card";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { formatBytes, percent } from "public/src/lib/bytes";
-import type { StorageDetails } from "../types";
+import {Card, CardContent} from "../../../components/ui/card";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {formatBytes, percent} from "../../../lib/bytes";
+import type {StorageDetails} from "../types";
 
 interface Tile {
 	icon: typeof Files;

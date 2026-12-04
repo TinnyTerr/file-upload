@@ -1,5 +1,5 @@
-import { api, apiPath } from "public/src/config/api";
-import { pollFinalize } from "public/src/lib/finalizePoll";
+import {api, apiPath} from "../../../config/api";
+import {pollFinalize} from "../../../lib/finalizePoll";
 
 export interface DropboxLink {
 	id: number;

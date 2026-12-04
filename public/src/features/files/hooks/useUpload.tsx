@@ -1,26 +1,14 @@
-import { useQueryClient } from "@tanstack/react-query";
-import {
-	createContext,
-	type ReactNode,
-	useCallback,
-	useContext,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
-import { toast } from "sonner";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { dirKeys } from "public/src/features/directories/hooks/queryKeys";
-import { driveKeys } from "public/src/features/drive/hooks/queryKeys";
-import { formatBytes } from "public/src/lib/bytes";
-import {
-	performUpload,
-	type UploadOutcome,
-	type UploadPhase,
-} from "../lib/uploadCore";
-import type { UploadOptions } from "../types";
-import { filesKeys } from "./queryKeys";
-import { useUsage } from "./useUsage";
+import {useQueryClient} from "@tanstack/react-query";
+import {createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState,} from "react";
+import {toast} from "sonner";
+import {useAuth} from "../../auth/hooks/auth";
+import {dirKeys} from "../../directories/hooks/queryKeys";
+import {driveKeys} from "../../drive/hooks/queryKeys";
+import {formatBytes} from "../../../lib/bytes";
+import {performUpload, type UploadOutcome, type UploadPhase,} from "../lib/uploadCore";
+import type {UploadOptions} from "../types";
+import {filesKeys} from "./queryKeys";
+import {useUsage} from "./useUsage";
 
 export interface UploadItem {
 	id: string;

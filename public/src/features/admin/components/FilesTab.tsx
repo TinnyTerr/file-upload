@@ -1,4 +1,4 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
+import {useVirtualizer} from "@tanstack/react-virtual";
 import {
 	Archive,
 	ArchiveRestore,
@@ -10,29 +10,29 @@ import {
 	Trash2,
 	User,
 } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import { Card, CardContent } from "public/src/components/ui/card";
-import { Checkbox } from "public/src/components/ui/checkbox";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { LinkList } from "public/src/features/files/components/LinkList";
-import { useDeleteFile } from "public/src/features/files/hooks/useFiles";
-import { EncryptionBadge, iconForType } from "public/src/features/files/lib/fileMeta";
-import type { FileObject } from "public/src/features/files/types";
-import { formatBytes } from "public/src/lib/bytes";
-import { cn } from "public/src/lib/cn";
-import { present } from "public/src/lib/present";
-import { formatDate } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { useAdminFiles } from "../hooks/useAdminData";
-import { useBulk } from "../hooks/useBulk";
-import { useSelection } from "../hooks/useSelection";
-import { BulkBar } from "./BulkBar";
-import { BulkConfirmDialog } from "./BulkConfirmDialog";
+import {useMemo, useRef, useState} from "react";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent} from "../../../components/ui/card";
+import {Checkbox} from "../../../components/ui/checkbox";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {LinkList} from "../../files/components/LinkList";
+import {useDeleteFile} from "../../files/hooks/useFiles";
+import {EncryptionBadge, iconForType} from "../../files/lib/fileMeta";
+import type {FileObject} from "../../files/types";
+import {formatBytes} from "../../../lib/bytes";
+import {cn} from "../../../lib/cn";
+import {present} from "../../../lib/present";
+import {formatDate} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {useAdminFiles} from "../hooks/useAdminData";
+import {useBulk} from "../hooks/useBulk";
+import {useSelection} from "../hooks/useSelection";
+import {BulkBar} from "./BulkBar";
+import {BulkConfirmDialog} from "./BulkConfirmDialog";
 
 function AdminFileRow({
 	file,

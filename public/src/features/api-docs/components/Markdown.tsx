@@ -16,11 +16,11 @@
  * marked `content-visibility: auto` so offscreen ones cost no layout.
  */
 
-import { Check, Copy } from "lucide-react";
+import {Check, Copy} from "lucide-react";
 import type React from "react";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import { copyToClipboard } from "public/src/lib/copy";
+import {memo, useEffect, useMemo, useRef, useState} from "react";
+import {Button} from "../../../components/ui/button";
+import {copyToClipboard} from "../../../lib/copy";
 
 /** Skips layout/paint for blocks scrolled out of view. `auto` on the
  * intrinsic size lets the real height take over once a block is rendered, so

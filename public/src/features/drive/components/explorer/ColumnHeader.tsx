@@ -1,14 +1,14 @@
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { useCallback, useRef } from "react";
-import { ContextMenu } from "public/src/components/ui/context-menu";
+import {ArrowDown, ArrowUp} from "lucide-react";
+import {useCallback, useRef} from "react";
+import {ContextMenu} from "../../../../components/ui/context-menu";
 import {
 	DropdownMenuCheckboxItem,
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
-} from "public/src/components/ui/dropdown-menu";
-import { cn } from "public/src/lib/cn";
-import { useExplorer } from "../../hooks/useExplorer";
-import { COLUMNS, type ColumnDef, columnWidth } from "../../lib/columns";
+} from "../../../../components/ui/dropdown-menu";
+import {cn} from "../../../../lib/cn";
+import {useExplorer} from "../../hooks/useExplorer";
+import {type ColumnDef, COLUMNS, columnWidth} from "../../lib/columns";
 
 /** One header cell: click to sort, drag the right edge to resize, right-click
  * for the column chooser. */

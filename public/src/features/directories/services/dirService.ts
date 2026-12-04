@@ -1,11 +1,6 @@
-import { api } from "public/src/config/api";
-import type { EncryptionMode } from "public/src/features/files/types";
-import type {
-	CreateDirectoryResult,
-	Directory,
-	DirectoryLink,
-	DirectoryMember,
-} from "../types";
+import {api} from "../../../config/api";
+import type {EncryptionMode} from "../../files/types";
+import type {CreateDirectoryResult, Directory, DirectoryLink, DirectoryMember,} from "../types";
 
 export const dirService = {
 	/** Every folder the user can reach, flat. `scope=all` on the one browse

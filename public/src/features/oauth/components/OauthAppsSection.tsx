@@ -1,29 +1,23 @@
-import { AppWindow, Plus, Trash2 } from "lucide-react";
+import {AppWindow, Plus, Trash2} from "lucide-react";
 import type * as React from "react";
-import { useState } from "react";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { Checkbox } from "public/src/components/ui/checkbox";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { ListRow } from "public/src/components/ui/list-row";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Switch } from "public/src/components/ui/switch";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { formatDate } from "public/src/lib/time";
-import { useDialogs } from "public/src/providers/DialogProvider";
-import { useOauthApps } from "../hooks/useOauthApps";
-import type { NewOauthApp } from "../types";
-import { NewAppModal } from "./NewAppModal";
+import {useState} from "react";
+import {Badge} from "../../../components/ui/badge";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {Checkbox} from "../../../components/ui/checkbox";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {ListRow} from "../../../components/ui/list-row";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Switch} from "../../../components/ui/switch";
+import {Tooltip} from "../../../components/ui/tooltip";
+import {useAuth} from "../../auth/hooks/auth";
+import {formatDate} from "../../../lib/time";
+import {useDialogs} from "../../../providers/DialogProvider";
+import {useOauthApps} from "../hooks/useOauthApps";
+import type {NewOauthApp} from "../types";
+import {NewAppModal} from "./NewAppModal";
 
 /** Mirrors security/oauth.ts's SCOPES. The backend rejects anything it doesn't
  * recognize, so this list is only about what the form offers. */

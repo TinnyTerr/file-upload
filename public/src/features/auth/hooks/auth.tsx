@@ -1,11 +1,11 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import * as React from "react";
-import { ApiError } from "public/src/config/api";
-import type { PermissionFlag } from "public/src/config/permissions";
-import { accountService } from "public/src/features/account/services/accountService";
-import type { CurrentUser } from "public/src/features/account/types";
-import { setSentryUser } from "public/src/lib/sentry";
-import { authService } from "../services/authService";
+import {ApiError} from "../../../config/api";
+import type {PermissionFlag} from "../../../config/permissions";
+import {accountService} from "../../account/services/accountService";
+import type {CurrentUser} from "../../account/types";
+import {setSentryUser} from "../../../lib/sentry";
+import {authService} from "../services/authService";
 
 interface AuthContextValue {
 	user: CurrentUser | null;

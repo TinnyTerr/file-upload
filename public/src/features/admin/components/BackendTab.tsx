@@ -1,22 +1,16 @@
-import { Power, RefreshCw, Search, Terminal } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import { EmptyState } from "public/src/components/ui/empty-state";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { Skeleton } from "public/src/components/ui/skeleton";
-import { Switch } from "public/src/components/ui/switch";
-import { cn } from "public/src/lib/cn";
-import { formatDateTime } from "public/src/lib/time";
-import { useRestartWorkers } from "../hooks/useAdminDashboard";
-import { useBackendLogs } from "../hooks/useAdminData";
+import {Power, RefreshCw, Search, Terminal} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
+import {EmptyState} from "../../../components/ui/empty-state";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {Skeleton} from "../../../components/ui/skeleton";
+import {Switch} from "../../../components/ui/switch";
+import {cn} from "../../../lib/cn";
+import {formatDateTime} from "../../../lib/time";
+import {useRestartWorkers} from "../hooks/useAdminDashboard";
+import {useBackendLogs} from "../hooks/useAdminData";
 
 const LEVELS = ["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"];
 

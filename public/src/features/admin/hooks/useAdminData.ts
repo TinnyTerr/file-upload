@@ -1,12 +1,7 @@
-import {
-	keepPreviousData,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { adminService } from "../services/adminService";
+import {keepPreviousData, useMutation, useQuery, useQueryClient,} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {adminService} from "../services/adminService";
 
 export function useAdminFiles() {
 	const qc = useQueryClient();

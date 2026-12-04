@@ -1,7 +1,7 @@
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
-import { Check, Minus } from "lucide-react";
+import {Check, Minus} from "lucide-react";
 import * as React from "react";
-import { cn } from "public/src/lib/cn";
+import {cn} from "../../lib/cn";
 
 export const Checkbox = React.forwardRef<
 	React.ElementRef<typeof CheckboxPrimitive.Root>,

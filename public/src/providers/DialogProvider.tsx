@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Button } from "public/src/components/ui/button";
+import {Button} from "../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -7,9 +7,9 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
+} from "../components/ui/dialog";
+import {Input} from "../components/ui/input";
+import {Label} from "../components/ui/label";
 
 interface ConfirmOptions {
 	title: string;

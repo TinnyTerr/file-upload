@@ -1,5 +1,5 @@
-import { accountService } from "public/src/features/account/services/accountService";
-import { cn } from "public/src/lib/cn";
+import {accountService} from "../../features/account/services/accountService";
+import {cn} from "../../lib/cn";
 
 const SIZE_CLASSES = {
 	sm: "size-6 text-xs font-semibold",

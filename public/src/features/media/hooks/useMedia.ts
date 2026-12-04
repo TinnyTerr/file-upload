@@ -1,9 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { errorMessage } from "public/src/config/api";
-import { present } from "public/src/lib/present";
-import { mediaService } from "../services/mediaService";
-import type { MintPlayKeyInput, PublishInput } from "../types";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
+import {toast} from "sonner";
+import {errorMessage} from "../../../config/api";
+import {present} from "../../../lib/present";
+import {mediaService} from "../services/mediaService";
+import type {MintPlayKeyInput, PublishInput} from "../types";
 
 const LIBRARY_QUERY = ["media", "library"] as const;
 const PLAYKEYS_QUERY = ["media", "playkeys"] as const;

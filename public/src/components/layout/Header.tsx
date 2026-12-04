@@ -1,16 +1,11 @@
-import { Menu } from "lucide-react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
-import {
-	Sheet,
-	SheetContent,
-	SheetTitle,
-	SheetTrigger,
-} from "public/src/components/ui/sheet";
-import { UploadStatusIndicator } from "public/src/features/files/components/UploadStatusIndicator";
-import { Brand } from "./Brand";
-import { SidebarNav } from "./Sidebar";
-import { UserMenu } from "./UserMenu";
+import {Menu} from "lucide-react";
+import {useState} from "react";
+import {Button} from "../ui/button";
+import {Sheet, SheetContent, SheetTitle, SheetTrigger,} from "../ui/sheet";
+import {UploadStatusIndicator} from "../../features/files/components/UploadStatusIndicator";
+import {Brand} from "./Brand";
+import {SidebarNav} from "./Sidebar";
+import {UserMenu} from "./UserMenu";
 
 export function Header() {
 	const [mobileOpen, setMobileOpen] = useState(false);

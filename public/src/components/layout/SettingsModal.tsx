@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
 import {
 	AlertCircle,
 	Camera,
@@ -24,24 +24,24 @@ import {
 	X,
 } from "lucide-react";
 import type * as React from "react";
-import { useCallback, useRef, useState } from "react";
-import type { Area } from "react-easy-crop";
+import {useCallback, useRef, useState} from "react";
+import type {Area} from "react-easy-crop";
 import Cropper from "react-easy-crop";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
-import { Button } from "public/src/components/ui/button";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { Tooltip } from "public/src/components/ui/tooltip";
-import { UserAvatar } from "public/src/components/ui/user-avatar";
-import { api, errorMessage } from "public/src/config/api";
-import { SecurityTab } from "public/src/features/account/components/SecurityTab";
-import { WebhooksTab } from "public/src/features/account/components/WebhooksTab";
-import { accountService } from "public/src/features/account/services/accountService";
-import { ME_QUERY_KEY, useAuth } from "public/src/features/auth/hooks/auth";
-import { cn } from "public/src/lib/cn";
-import { present } from "public/src/lib/present";
-import { type Theme, useTheme } from "public/src/providers/ThemeProvider";
+import {useNavigate} from "react-router-dom";
+import {toast} from "sonner";
+import {Button} from "../ui/button";
+import {Input} from "../ui/input";
+import {Label} from "../ui/label";
+import {Tooltip} from "../ui/tooltip";
+import {UserAvatar} from "../ui/user-avatar";
+import {api, errorMessage} from "../../config/api";
+import {SecurityTab} from "../../features/account/components/SecurityTab";
+import {WebhooksTab} from "../../features/account/components/WebhooksTab";
+import {accountService} from "../../features/account/services/accountService";
+import {ME_QUERY_KEY, useAuth} from "../../features/auth/hooks/auth";
+import {cn} from "../../lib/cn";
+import {present} from "../../lib/present";
+import {type Theme, useTheme} from "../../providers/ThemeProvider";
 
 // ---------------------------------------------------------------------------
 // Shared primitives

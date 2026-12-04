@@ -1,5 +1,5 @@
-import type { Directory } from "public/src/features/directories/types";
-import type { FileObject } from "public/src/features/files/types";
+import type {Directory} from "../directories/types";
+import type {FileObject} from "../files/types";
 
 /** Where the explorer currently is. `"root"` is the literal id the backend
  * uses for "no containing folder", so it doubles as the URL segment. */

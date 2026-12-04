@@ -1,15 +1,12 @@
-import { useCallback, useState } from "react";
-import { toast } from "sonner";
-import { ApiError, errorMessage } from "public/src/config/api";
-import { performUpload } from "public/src/features/files/lib/uploadCore";
-import type { EncryptionMode, FileObject } from "public/src/features/files/types";
-import { decryptBlob } from "public/src/workers/aeadClient";
-import type { DriveItem } from "../lib/items";
-import {
-	type EncryptionChange,
-	encryptionService,
-} from "../services/encryptionService";
-import { useInvalidateDrive } from "./useDrive";
+import {useCallback, useState} from "react";
+import {toast} from "sonner";
+import {ApiError, errorMessage} from "../../../config/api";
+import {performUpload} from "../../files/lib/uploadCore";
+import type {EncryptionMode, FileObject} from "../../files/types";
+import {decryptBlob} from "../../../workers/aeadClient";
+import type {DriveItem} from "../lib/items";
+import {type EncryptionChange, encryptionService,} from "../services/encryptionService";
+import {useInvalidateDrive} from "./useDrive";
 
 export interface ConversionProgress {
 	phase:

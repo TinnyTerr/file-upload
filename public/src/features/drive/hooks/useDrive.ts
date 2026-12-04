@@ -1,10 +1,10 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
-import { dirKeys } from "public/src/features/directories/hooks/queryKeys";
-import { filesKeys } from "public/src/features/files/hooks/queryKeys";
-import { driveService } from "../services/driveService";
-import type { DriveLocation } from "../types";
-import { driveKeys } from "./queryKeys";
+import {useQuery, useQueryClient} from "@tanstack/react-query";
+import {useCallback} from "react";
+import {dirKeys} from "../../directories/hooks/queryKeys";
+import {filesKeys} from "../../files/hooks/queryKeys";
+import {driveService} from "../services/driveService";
+import type {DriveLocation} from "../types";
+import {driveKeys} from "./queryKeys";
 
 /** `enabled: false` is what makes the folder tree actually lazy — the picker
  * renders a `Node` per folder and would otherwise fetch every collapsed one's

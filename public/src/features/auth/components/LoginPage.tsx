@@ -1,32 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import {
-	AlertCircle,
-	CheckCircle2,
-	Eye,
-	EyeOff,
-	Fingerprint,
-	LogIn,
-	Ticket,
-	UserPlus,
-} from "lucide-react";
+import {useQuery} from "@tanstack/react-query";
+import {AlertCircle, CheckCircle2, Eye, EyeOff, Fingerprint, LogIn, Ticket, UserPlus,} from "lucide-react";
 import * as React from "react";
-import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { Button } from "public/src/components/ui/button";
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader,
-	CardTitle,
-} from "public/src/components/ui/card";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { PasswordStrengthMeter } from "public/src/components/ui/password-strength-meter";
-import { errorMessage } from "public/src/config/api";
-import { useLogin } from "../hooks/useLogin";
-import { authService, type VerifiedInvite } from "../services/authService";
-import { SecondFactorStep } from "./SecondFactorStep";
+import {useState} from "react";
+import {useSearchParams} from "react-router-dom";
+import {Button} from "../../../components/ui/button";
+import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {PasswordStrengthMeter} from "../../../components/ui/password-strength-meter";
+import {errorMessage} from "../../../config/api";
+import {useLogin} from "../hooks/useLogin";
+import {authService, type VerifiedInvite} from "../services/authService";
+import {SecondFactorStep} from "./SecondFactorStep";
 
 function SecretInput({
 	id,

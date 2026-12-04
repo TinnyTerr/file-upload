@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { errorMessage } from "public/src/config/api";
-import { mfaService } from "../services/mfaService";
+import {useState} from "react";
+import {errorMessage} from "../../../config/api";
+import {mfaService} from "../services/mfaService";
 
 export function usePasskeyEnrollment(onEnrolled: () => void) {
 	const [submitting, setSubmitting] = useState(false);

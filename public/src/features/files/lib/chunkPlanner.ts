@@ -8,8 +8,8 @@
  * admin connection test run the same arithmetic and the debug page shows the
  * numbers a real upload would use.
  */
-import { ApiError } from "public/src/config/api";
-import type { ByteRange } from "../services/filesService";
+import {ApiError} from "../../../config/api";
+import type {ByteRange} from "../services/filesService";
 
 /** Mirrors the server's CHUNK_MIN_SIZE / CHUNK_MAX_SIZE. */
 export const CHUNK_MIN = 50 * 1024;

@@ -1,13 +1,8 @@
-import {
-	LogOut,
-	MessageSquareWarning,
-	Settings,
-	User as UserIcon,
-} from "lucide-react";
-import { lazy, Suspense, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Badge } from "public/src/components/ui/badge";
-import { Button } from "public/src/components/ui/button";
+import {LogOut, MessageSquareWarning, Settings, User as UserIcon,} from "lucide-react";
+import {lazy, Suspense, useState} from "react";
+import {useNavigate} from "react-router-dom";
+import {Badge} from "../ui/badge";
+import {Button} from "../ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -15,11 +10,11 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
-} from "public/src/components/ui/dropdown-menu";
-import { accountService } from "public/src/features/account/services/accountService";
-import { useAuth } from "public/src/features/auth/hooks/auth";
-import { cn } from "public/src/lib/cn";
-import { feedbackAvailable, openFeedback } from "public/src/lib/sentry";
+} from "../ui/dropdown-menu";
+import {accountService} from "../../features/account/services/accountService";
+import {useAuth} from "../../features/auth/hooks/auth";
+import {cn} from "../../lib/cn";
+import {feedbackAvailable, openFeedback} from "../../lib/sentry";
 
 // SettingsModal pulls in the security tab's passkey/TOTP QR code renderer
 // (the `qrcode` package), which has no reason to sit in every page's initial

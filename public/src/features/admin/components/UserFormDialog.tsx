@@ -1,6 +1,6 @@
 import type * as React from "react";
-import { useState } from "react";
-import { Button } from "public/src/components/ui/button";
+import {useState} from "react";
+import {Button} from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -8,20 +8,14 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-} from "public/src/components/ui/dialog";
-import { Input } from "public/src/components/ui/input";
-import { Label } from "public/src/components/ui/label";
-import { PasswordStrengthMeter } from "public/src/components/ui/password-strength-meter";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "public/src/components/ui/select";
-import { Switch } from "public/src/components/ui/switch";
-import { useAdminUsers } from "../hooks/useAdminUsers";
-import type { AdminUser } from "../types";
+} from "../../../components/ui/dialog";
+import {Input} from "../../../components/ui/input";
+import {Label} from "../../../components/ui/label";
+import {PasswordStrengthMeter} from "../../../components/ui/password-strength-meter";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
+import {Switch} from "../../../components/ui/switch";
+import {useAdminUsers} from "../hooks/useAdminUsers";
+import type {AdminUser} from "../types";
 
 interface Props {
 	open: boolean;
