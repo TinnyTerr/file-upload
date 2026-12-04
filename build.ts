@@ -19,24 +19,7 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 const ENTRYPOINT = "src/client/index.html";
 const OUT_DIR = "public";
 
-function loadRootEnv(): Record<string, string> {
-	const env: Record<string, string> = {};
-	if (!existsSync(".env")) return env;
-	for (const line of readFileSync(".env", "utf-8").split("\n")) {
-		const trimmed = line.trim();
-		if (!trimmed || trimmed.startsWith("#")) continue;
-		const eq = trimmed.indexOf("=");
-		if (eq === -1) continue;
-		const key = trimmed.slice(0, eq).trim();
-		const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
-		env[key] = val;
-	}
-	return env;
-}
-
-const rootEnv = loadRootEnv();
-const env = (key: string): string | undefined =>
-	process.env[key] ?? rootEnv[key] ?? undefined;
+const env = (key: string): string | undefined => process.env[key] || undefined;
 
 function sentryRelease(): string {
 	const pkg = JSON.parse(readFileSync("package.json", "utf-8")) as {
