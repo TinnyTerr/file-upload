@@ -26,5 +26,7 @@
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": ["src"]
+	"include": [
+      "../public/src"
+    ]
 }
