@@ -88,6 +88,11 @@ const ClusterPage = lazy(() =>
 		default: m.ClusterPage,
 	})),
 );
+const WatchTogetherPage = lazy(() =>
+	import("./features/watch/components/WatchTogetherPage").then((m) => ({
+		default: m.WatchTogetherPage,
+	})),
+);
 
 /** Renders `children` if the backend feature has been ported, otherwise a placeholder. */
 function Gated({

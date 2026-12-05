@@ -5,11 +5,12 @@ import {
 	HardDrive,
 	KeyRound,
 	type LucideIcon,
+	Monitor,
 	Network,
 	ShieldCheck,
 } from "lucide-react";
-import type { FeatureFlag } from "./featureFlags";
-import type { PermissionFlag } from "./permissions";
+import type {FeatureFlag} from "./featureFlags";
+import type {PermissionFlag} from "./permissions";
 
 export interface NavItem {
 	label: string;
@@ -36,6 +37,13 @@ export const NAV_ITEMS: NavItem[] = [
 		icon: Clapperboard,
 		description: "Browse and stream published media",
 		feature: "media",
+	},
+	{
+		label: "Watch TGT",
+		to: "/w2g",
+		icon: Monitor,
+		description: "Watch media together all in sync",
+		feature: "w2g",
 	},
 	{
 		label: "Torrents",

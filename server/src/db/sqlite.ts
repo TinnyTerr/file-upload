@@ -1,12 +1,12 @@
-import { Database, type SQLQueryBindings } from "bun:sqlite";
-import { mkdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
-import { backfillUids, UID_TABLES } from "../cluster/identity.ts";
-import { dbSpan } from "../sentry.ts";
-import { ensureColumn } from "./backfill.ts";
-import { nowIso, syntheticEmailFor, type UserRow } from "./rows.ts";
-import type { Db, Row, SqlParams } from "./types.ts";
+import {Database, type SQLQueryBindings} from "bun:sqlite";
+import {mkdirSync, readFileSync} from "node:fs";
+import {dirname, join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {backfillUids, UID_TABLES} from "../cluster/identity.ts";
+import {dbSpan} from "../sentry.ts";
+import {ensureColumn} from "./backfill.ts";
+import {nowIso, syntheticEmailFor, type UserRow} from "./rows.ts";
+import type {Db, Row, SqlParams} from "./types.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -48,24 +48,24 @@ export function createSqliteDb(path: string): Db {
 		mkdirSync(dirname(path), { recursive: true });
 	}
 	const sqlite = new Database(path, { create: true });
-	sqlite.exec("PRAGMA foreign_keys = ON;");
+	sqlite.run("PRAGMA foreign_keys = ON;");
 	// A second writer (twelve interval jobs, the cluster pollers, a burst of
 	// downloads stamping last_downloaded_at) used to get an immediate
 	// SQLITE_BUSY; now it waits up to 5 s for the lock instead.
-	sqlite.exec("PRAGMA busy_timeout = 5000;");
+	sqlite.run("PRAGMA busy_timeout = 5000;");
 	if (path !== ":memory:") {
-		sqlite.exec("PRAGMA journal_mode = WAL;");
+		sqlite.run("PRAGMA journal_mode = WAL;");
 		// The standard WAL pairing: durable against process crash, and an OS
 		// crash can only lose the last transactions, never corrupt the file.
 		// FULL (the default) fsyncs every audit row, session touch and
 		// download stamp.
-		sqlite.exec("PRAGMA synchronous = NORMAL;");
+		sqlite.run("PRAGMA synchronous = NORMAL;");
 		// 64 MiB page cache (negative = KiB), and let reads go through the
 		// page cache via mmap instead of copying through read(2).
-		sqlite.exec("PRAGMA cache_size = -65536;");
-		sqlite.exec("PRAGMA mmap_size = 268435456;");
+		sqlite.run("PRAGMA cache_size = -65536;");
+		sqlite.run("PRAGMA mmap_size = 268435456;");
 	}
-	sqlite.exec("PRAGMA temp_store = MEMORY;");
+	sqlite.run("PRAGMA temp_store = MEMORY;");
 
 	// Tables first, then the additive column backfills, then indexes. An index
 	// declared over a column that only exists via ensureColumn (e.g.
@@ -74,7 +74,7 @@ export function createSqliteDb(path: string): Db {
 	// no-op there and the column only lands in the backfill pass below.
 	const schema = readFileSync(join(__dirname, "schema.sql"), "utf-8");
 	const { tables, indexes } = splitSchema(schema);
-	sqlite.exec(tables);
+	sqlite.run(tables);
 
 	ensureColumn(
 		sqlite,
@@ -113,6 +113,7 @@ export function createSqliteDb(path: string): Db {
 	ensureColumn(sqlite, "users", "banned", "banned INTEGER NOT NULL DEFAULT 0");
 	ensureColumn(sqlite, "users", "ban_reason", "ban_reason TEXT");
 	ensureColumn(sqlite, "users", "ban_expires", "ban_expires TEXT");
+	ensureColumn(sqlite, "users", "tracking", "tracking INTEGER");
 	ensureColumn(
 		sqlite,
 		"users",
@@ -345,7 +346,7 @@ export function createSqliteDb(path: string): Db {
 		ensureColumn(sqlite, table, "uid", "uid TEXT");
 	}
 
-	sqlite.exec(indexes);
+	sqlite.run(indexes);
 
 	const db: Db = {
 		raw: sqlite,

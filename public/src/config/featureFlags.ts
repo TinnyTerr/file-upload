@@ -16,6 +16,7 @@ export const FEATURES = {
 	cluster: true,
 	torrents: true,
 	media: true,
+	w2g: true,
 } as const;
 
 export type FeatureFlag = keyof typeof FEATURES;
