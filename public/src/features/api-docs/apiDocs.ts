@@ -12,6 +12,7 @@
  * module load from the page's own origin, which is the same value.
  */
 
+// @ts-expect-error - avoided in the bun build config, ignored and not expect error bcs it is only blocked when typing
 import rawApiDocs from "../../../../docs/api.md";
 
 function substituteOrigin(text: string): string {
@@ -24,8 +25,11 @@ function substituteOrigin(text: string): string {
 		.replaceAll("{{BASE_URL}}", baseUrl);
 }
 
-/** The full document, origin substituted. */
-export const apiDocsMarkdown: string = substituteOrigin(rawApiDocs);
+/** The full document HTML, compiled by Bun.markdown at build time with origin substituted. */
+export const apiDocsHtml: string = substituteOrigin(rawApiDocs);
 
-/** The body without its leading h1 -- the page header already says it. */
-export const apiDocsBody: string = apiDocsMarkdown.replace(/^#\s+.*\n/, "");
+/** The body HTML without its leading h1 -- the page header already says it. */
+export const apiDocsBody: string = apiDocsHtml.replace(
+	/^<h1[^>]*>.*?<\/h1>\s*/i,
+	"",
+);

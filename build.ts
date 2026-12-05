@@ -5,10 +5,16 @@
  *
  * Usage: bun run build.ts
  */
-import {execFileSync, spawnSync} from "node:child_process";
-import {existsSync, readdirSync, readFileSync, rmSync, writeFileSync,} from "node:fs";
-import {join} from "node:path";
-import {brotliCompressSync, constants, gzipSync} from "node:zlib";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+	existsSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
 const ENTRYPOINT = "public/index.html";
 const OUT_DIR = process.env.OUT_DIR ?? "dist";
@@ -51,7 +57,21 @@ async function buildFrontend() {
 		outdir: OUT_DIR,
 		minify: true,
 		splitting: true,
-		loader: {".md": "text"},
+		plugins: [
+			{
+				name: "bun-markdown",
+				setup(build) {
+					build.onLoad({ filter: /\.md$/ }, async (args) => {
+						const md = await Bun.file(args.path).text();
+						const html = Bun.markdown.html(md, { headings: { ids: true } });
+						return {
+							contents: `export default ${JSON.stringify(html)};`,
+							loader: "js",
+						};
+					});
+				},
+			},
+		],
 		sourcemap: uploadSourcemaps ? "external" : "none",
 		naming: {
 			entry: "[name].[ext]",
@@ -114,12 +134,33 @@ function deleteSourcemaps(dir: string) {
 	}
 }
 
+function formatBytes(bytes: number): string {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
+	return `${(bytes / (1024 * 1024)).toFixed(2)} MiB`;
+}
+
+function formatCompressed(compressed: number, raw: number): string {
+	const pct = (((raw - compressed) / raw) * 100).toFixed(1);
+	return `${formatBytes(compressed)} (-${pct}%)`;
+}
+
 function precompress() {
 	const assetsDir = join(OUT_DIR, "assets");
 	if (!existsSync(assetsDir)) return;
 
 	console.log(`\n\x1b[36m▸ Precompressing ${assetsDir}\x1b[0m`);
-	for (const f of readdirSync(assetsDir)) {
+	const rows: Array<{
+		File: string;
+		Raw: string;
+		Brotli: string;
+		Gzip: string;
+	}> = [];
+	let totalRaw = 0;
+	let totalBr = 0;
+	let totalGz = 0;
+
+	for (const f of readdirSync(assetsDir).sort()) {
 		if (!/\.(js|css|svg|json|wasm)$/.test(f)) continue;
 		const filePath = join(assetsDir, f);
 		const buf = readFileSync(filePath);
@@ -131,10 +172,32 @@ function precompress() {
 				[constants.BROTLI_PARAM_SIZE_HINT]: buf.length,
 			},
 		});
+		const brSize = br.length < buf.length ? br.length : buf.length;
 		if (br.length < buf.length) writeFileSync(`${filePath}.br`, br);
 
 		const gz = gzipSync(buf, { level: 9 });
+		const gzSize = gz.length < buf.length ? gz.length : buf.length;
 		if (gz.length < buf.length) writeFileSync(`${filePath}.gz`, gz);
+
+		totalRaw += buf.length;
+		totalBr += brSize;
+		totalGz += gzSize;
+		rows.push({
+			File: f,
+			Raw: formatBytes(buf.length),
+			Brotli: formatCompressed(brSize, buf.length),
+			Gzip: formatCompressed(gzSize, buf.length),
+		});
+	}
+
+	if (rows.length > 0) {
+		rows.push({
+			File: "Total",
+			Raw: formatBytes(totalRaw),
+			Brotli: formatCompressed(totalBr, totalRaw),
+			Gzip: formatCompressed(totalGz, totalRaw),
+		});
+		console.table(rows);
 	}
 }
 

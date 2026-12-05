@@ -1,12 +1,12 @@
-import {BookText, FileDown} from "lucide-react";
-import {useMemo} from "react";
-import {PageHeader} from "../../../components/layout/PageHeader";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent} from "../../../components/ui/card";
-import {CopyButton} from "../../../components/ui/copy-button";
-import {apiPath} from "../../../config/api";
-import {apiDocsBody} from "../apiDocs";
-import {extractHeadings, Markdown} from "./Markdown";
+import { BookText, FileDown } from "lucide-react";
+import { useMemo } from "react";
+import { PageHeader } from "../../../components/layout/PageHeader";
+import { Button } from "../../../components/ui/button";
+import { Card, CardContent } from "../../../components/ui/card";
+import { CopyButton } from "../../../components/ui/copy-button";
+import { apiPath } from "../../../config/api";
+import { apiDocsBody } from "../apiDocs";
+import { extractHeadings, Markdown } from "./Markdown";
 
 /** The docs are authored once in `docs/api.md`, bundled into this page at
  * build time (see ../apiDocs.ts) and served raw from GET /api/docs.md. There
@@ -15,7 +15,7 @@ import {extractHeadings, Markdown} from "./Markdown";
 const DOCS_URL = apiPath("/docs.md");
 
 export function ApiDocsPage() {
-	// The document opens with an h1 that duplicates the page header, so the
+	// The document opens with a h1 that duplicates the page header, so the
 	// rendered body drops it and the nav is built from the h2s.
 	const sections = useMemo(
 		() => extractHeadings(apiDocsBody).filter((h) => h.level === 2),
