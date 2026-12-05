@@ -247,3 +247,159 @@
 	backdrop-filter: blur(14px) saturate(115%);
 	-webkit-backdrop-filter: blur(14px) saturate(115%);
 }
+
+/* ---------------------------------------------------------------------------
+   Custom native range slider for media controls (.video-range)
+   --------------------------------------------------------------------------- */
+.video-range {
+	--slider-track-size: 0.25rem;
+	--slider-thumb-size: 0.875rem;
+	--slider-track-radius: 999px;
+	--slider-thumb-radius: 50%;
+	--slider-track-color: oklch(1 0 0 / 0.22);
+	--slider-fill-color: var(--primary);
+	--slider-fill-end: var(--brand-to);
+	--slider-thumb-color: oklch(0.98 0.005 110);
+	--slider-direction: to right;
+
+	--attr-min: attr(min type(<number>), 0);
+	--attr-max: attr(max type(<number>), 100);
+	--control-value: attr(value type(<number>), 0);
+	--slider-progress: calc(
+		/* biome-ignore lint/correctness/noUnknownFunction: CSS Values 5 progress() with @supports fallback */
+		progress(var(--control-value), var(--attr-min), var(--attr-max)) *
+		100%
+	);
+
+	appearance: none;
+	-webkit-appearance: none;
+	inline-size: 100%;
+	block-size: 1.75rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	cursor: pointer;
+	touch-action: pan-y;
+}
+
+.video-range:dir(rtl) {
+	--slider-direction: to left;
+}
+
+/* biome-ignore lint/correctness/noUnknownFunction: CSS Values 5 progress() feature query */
+@supports not (opacity: progress(1, 0, 100)) {
+	.video-range {
+		--slider-progress: calc(
+			(var(--control-value) - var(--attr-min)) /
+			max(var(--attr-max) - var(--attr-min), 0.0001) *
+			100%
+		);
+	}
+}
+
+.video-range:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 2px;
+	border-radius: var(--radius-sm);
+}
+
+.video-range:disabled {
+	cursor: not-allowed;
+	opacity: 0.45;
+}
+
+/* WebKit / Blink */
+.video-range::-webkit-slider-runnable-track {
+	block-size: var(--slider-track-size);
+	border: 0;
+	border-radius: var(--slider-track-radius);
+	background: linear-gradient(
+		var(--slider-direction),
+		var(--slider-fill-color) 0%,
+		var(--slider-fill-end) var(--slider-progress),
+		var(--slider-track-color) var(--slider-progress)
+	);
+	transition: block-size 150ms ease;
+}
+
+.video-range::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	inline-size: var(--slider-thumb-size);
+	block-size: var(--slider-thumb-size);
+	margin-block-start: calc(
+		(var(--slider-track-size) - var(--slider-thumb-size)) /
+		2
+	);
+	border: 2px solid var(--slider-fill-color);
+	border-radius: var(--slider-thumb-radius);
+	background: var(--slider-thumb-color);
+	box-shadow: 0 1px 4px oklch(0 0 0 / 0.45);
+	transform: scale(var(--slider-thumb-scale, 0.85));
+	transition:
+		transform 150ms ease,
+		box-shadow 150ms ease;
+}
+
+.video-range:hover::-webkit-slider-thumb,
+.video-range:focus-visible::-webkit-slider-thumb,
+.video-range:active::-webkit-slider-thumb {
+	--slider-thumb-scale: 1.1;
+	box-shadow: 0 0 0 4px oklch(from var(--primary) l c h / 0.25);
+}
+
+/* Firefox */
+.video-range::-moz-range-track {
+	block-size: var(--slider-track-size);
+	border: 0;
+	border-radius: var(--slider-track-radius);
+	background: var(--slider-track-color);
+}
+
+.video-range::-moz-range-progress {
+	block-size: var(--slider-track-size);
+	border-radius: var(--slider-track-radius);
+	background: linear-gradient(
+		var(--slider-direction),
+		var(--slider-fill-color),
+		var(--slider-fill-end)
+	);
+}
+
+.video-range::-moz-range-thumb {
+	inline-size: var(--slider-thumb-size);
+	block-size: var(--slider-thumb-size);
+	border: 2px solid var(--slider-fill-color);
+	border-radius: var(--slider-thumb-radius);
+	background: var(--slider-thumb-color);
+	box-shadow: 0 1px 4px oklch(0 0 0 / 0.45);
+	transform: scale(var(--slider-thumb-scale, 0.85));
+	transition:
+		transform 150ms ease,
+		box-shadow 150ms ease;
+}
+
+.video-range:hover::-moz-range-thumb,
+.video-range:focus-visible::-moz-range-thumb,
+.video-range:active::-moz-range-thumb {
+	--slider-thumb-scale: 1.1;
+	box-shadow: 0 0 0 4px oklch(from var(--primary) l c h / 0.25);
+}
+
+@media (pointer: coarse) {
+	.video-range {
+		block-size: 2.5rem;
+		--slider-thumb-size: 1.125rem;
+		--slider-thumb-scale: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.video-range::-webkit-slider-runnable-track,
+	.video-range::-webkit-slider-thumb,
+	.video-range::-moz-range-thumb {
+		transition: none;
+	}
+}

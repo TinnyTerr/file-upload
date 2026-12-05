@@ -1,4 +1,9 @@
-export function WatchTogetherPage() {
+import { VideoPlayer } from "./VideoPlayer";
 
-    return (<div></div>)
+export function WatchTogetherPage() {
+	return (
+		<div className="space-y-6">
+			<VideoPlayer title="Watch Together" />
+		</div>
+	);
 }
