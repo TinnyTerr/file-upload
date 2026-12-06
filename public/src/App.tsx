@@ -1,8 +1,8 @@
-import {lazy, type ReactNode, Suspense} from "react";
-import {Navigate, Route, Routes, useSearchParams} from "react-router-dom";
-import {AppShell} from "./components/layout/AppShell";
-import {FeatureUnavailable} from "./components/layout/FeatureUnavailable";
-import {FullPageSpinner} from "./components/layout/FullPageSpinner";
+import { lazy, type ReactNode, Suspense } from "react";
+import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
+import { AppShell } from "./components/layout/AppShell";
+import { FeatureUnavailable } from "./components/layout/FeatureUnavailable";
+import { FullPageSpinner } from "./components/layout/FullPageSpinner";
 import {
 	MFA_SETUP_PATH,
 	RedirectIfAuthed,
@@ -10,81 +10,81 @@ import {
 	RequireMaster,
 	RequirePermission,
 } from "./components/layout/guards";
-import {NotFoundPage} from "./components/layout/NotFoundPage";
-import {PublicShell} from "./components/layout/PublicShell";
-import {type FeatureFlag, isFeatureEnabled} from "./config/featureFlags";
-import {ChangePage} from "./features/auth/components/ChangePage";
+import { NotFoundPage } from "./components/layout/NotFoundPage";
+import { PublicShell } from "./components/layout/PublicShell";
+import { type FeatureFlag, isFeatureEnabled } from "./config/featureFlags";
+import { ChangePage } from "./features/auth/components/ChangePage";
 
-import {LoginPage} from "./features/auth/components/LoginPage";
-import {useAuth} from "./features/auth/hooks/auth";
+import { LoginPage } from "./features/auth/components/LoginPage";
+import { useAuth } from "./features/auth/hooks/auth";
 
 const ExplorerPage = lazy(() =>
-    import("./features/drive/components/explorer/ExplorerPage").then((m) => ({
+	import("./features/drive/components/explorer/ExplorerPage").then((m) => ({
 		default: m.ExplorerPage,
 	})),
 );
 const DownloadPage = lazy(() =>
-    import("./features/download/components/DownloadPage").then((m) => ({
+	import("./features/download/components/DownloadPage").then((m) => ({
 		default: m.DownloadPage,
 	})),
 );
 const FolderPage = lazy(() =>
-    import("./features/folder-view/components/FolderPage").then((m) => ({
+	import("./features/folder-view/components/FolderPage").then((m) => ({
 		default: m.FolderPage,
 	})),
 );
 const ApiDocsPage = lazy(() =>
-    import("./features/api-docs/components/ApiDocsPage").then((m) => ({
+	import("./features/api-docs/components/ApiDocsPage").then((m) => ({
 		default: m.ApiDocsPage,
 	})),
 );
 const DropboxUploadPage = lazy(() =>
-    import("./features/dropbox/components/DropboxUploadPage").then((m) => ({
+	import("./features/dropbox/components/DropboxUploadPage").then((m) => ({
 		default: m.DropboxUploadPage,
 	})),
 );
 const AdminPage = lazy(() =>
-    import("./features/admin/components/AdminPage").then((m) => ({
+	import("./features/admin/components/AdminPage").then((m) => ({
 		default: m.AdminPage,
 	})),
 );
 const ApiKeysPage = lazy(() =>
-    import("./features/apikeys/components/ApiKeysPage").then((m) => ({
+	import("./features/apikeys/components/ApiKeysPage").then((m) => ({
 		default: m.ApiKeysPage,
 	})),
 );
 const TorrentsPage = lazy(() =>
-    import("./features/torrents/components/TorrentsPage").then((m) => ({
+	import("./features/torrents/components/TorrentsPage").then((m) => ({
 		default: m.TorrentsPage,
 	})),
 );
 const WatchLayout = lazy(() =>
-    import("./features/media/components/WatchLayout").then((m) => ({
+	import("./features/media/components/WatchLayout").then((m) => ({
 		default: m.WatchLayout,
 	})),
 );
 const MediaPage = lazy(() =>
-    import("./features/media/components/MediaPage").then((m) => ({
+	import("./features/media/components/MediaPage").then((m) => ({
 		default: m.MediaPage,
 	})),
 );
 const CollectionPage = lazy(() =>
-    import("./features/media/components/CollectionPage").then((m) => ({
+	import("./features/media/components/CollectionPage").then((m) => ({
 		default: m.CollectionPage,
 	})),
 );
 const MfaSetupPage = lazy(() =>
-    import("./features/account/components/MfaSetupPage").then((m) => ({
+	import("./features/account/components/MfaSetupPage").then((m) => ({
 		default: m.MfaSetupPage,
 	})),
 );
 const AuthorizePage = lazy(() =>
-    import("./features/oauth/components/AuthorizePage").then((m) => ({
+	import("./features/oauth/components/AuthorizePage").then((m) => ({
 		default: m.AuthorizePage,
 	})),
 );
 const ClusterPage = lazy(() =>
-    import("./features/cluster/components/ClusterPage").then((m) => ({
+	import("./features/cluster/components/ClusterPage").then((m) => ({
 		default: m.ClusterPage,
 	})),
 );
@@ -203,6 +203,14 @@ export default function App() {
 							element={
 								<Gated feature="files" label="Files">
 									<ExplorerPage />
+								</Gated>
+							}
+						/>
+						<Route
+							path="/w2g"
+							element={
+								<Gated feature="w2g" label="Watch Together">
+									<WatchTogetherPage />
 								</Gated>
 							}
 						/>
