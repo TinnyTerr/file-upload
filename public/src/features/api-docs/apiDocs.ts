@@ -12,7 +12,6 @@
  * module load from the page's own origin, which is the same value.
  */
 
-// @ts-expect-error - avoided in the bun build config, ignored and not expect error bcs it is only blocked when typing
 import rawApiDocs from "../../../../docs/api.md";
 
 function substituteOrigin(text: string): string {

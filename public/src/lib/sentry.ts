@@ -26,7 +26,11 @@ export function initSentry(): void {
 				// release holds both surfaces and the commits behind them.
 				release:
 					typeof __SENTRY_RELEASE__ !== "undefined" ? __SENTRY_RELEASE__ : "",
-				environment: import.meta.env?.MODE ?? "production",
+				environment:
+					window.location.hostname === "localhost" ||
+					window.location.hostname === "127.0.0.1"
+						? "development"
+						: "production",
 
 				// Traces. Propagated to this origin only: the sentry-trace header must
 				// not leak to anything else, and CORS would reject it anyway.
