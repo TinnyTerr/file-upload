@@ -73,12 +73,14 @@ jobs:
           SENTRY_DSN_WEB: ${{ secrets.SENTRY_DSN_WEB }}
         run: |
           bun install --frozen-lockfile
-          bun --cwd=client run build
+          rm -rf dist
+          bun run tailwindcss -i ./public/src/index.css -o ./dist/output.css --minify
+          bun run build.ts
       - name: Attach built client
         if: steps.guard.outputs.skip != 'true' && steps.ver.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           V: ${{ steps.ver.outputs.version }}
         run: |
-          tar -czf public.tar.gz -C public .
+          tar -czf public.tar.gz -C dist .
           gh release upload "v$V" public.tar.gz
