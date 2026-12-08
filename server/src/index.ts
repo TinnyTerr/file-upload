@@ -90,6 +90,7 @@ function handleError(reason: unknown) {
 	);
 	firehoseConsumer.stop();
 	state.eventWriter.stop();
+	state.watchRooms.dispose();
 	server.close(() => {
 		// `state.db` is the same handle as `db`; close it exactly once, after
 		// in-flight requests have drained.

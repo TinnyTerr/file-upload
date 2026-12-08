@@ -185,6 +185,19 @@ export default function App() {
 					<Route path=":slug" element={<CollectionPage />} />
 				</Route>
 
+				{/* Watch Together: shares WatchLayout so unauthenticated guests with a
+				    room code can watch synced streams while signed-in users keep AppShell. */}
+				<Route
+					path="/w2g"
+					element={
+						<Gated feature="w2g" label="Watch Together">
+							<WatchLayout />
+						</Gated>
+					}
+				>
+					<Route index element={<WatchTogetherPage />} />
+				</Route>
+
 				{/* App chrome layout — all children require auth */}
 				<Route element={<AppShell />}>
 					<Route element={<RequireAuth />}>
@@ -203,14 +216,6 @@ export default function App() {
 							element={
 								<Gated feature="files" label="Files">
 									<ExplorerPage />
-								</Gated>
-							}
-						/>
-						<Route
-							path="/w2g"
-							element={
-								<Gated feature="w2g" label="Watch Together">
-									<WatchTogetherPage />
 								</Gated>
 							}
 						/>

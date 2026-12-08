@@ -264,9 +264,26 @@ function authorizeStream(
 	f: FileRow,
 	dir: DirectoryRow,
 ):
-	| { ok: true; keyRow: MediaPlayKeyRow | null }
+	| { ok: true; keyRow: MediaPlayKeyRow | null; w2gRoomCode?: string }
 	| { ok: false; error: HttpError } {
 	if (dir.library_visibility === "public") return { ok: true, keyRow: null };
+
+	// Watch Together room code: grants unauthenticated guests stream/download
+	// access strictly to the file currently loaded in that active room, provided
+	// the room's host is still entitled to watch it.
+	const roomCode = typeof req.query.room === "string" ? req.query.room : null;
+	if (roomCode) {
+		const room = state.watchRooms.authorizesLibraryFile(roomCode, f.id);
+		if (room) {
+			const hostUser = state.db.get<UserRow>(
+				"SELECT * FROM users WHERE id = $id",
+				{ $id: room.hostUserId },
+			);
+			if (hostUser && canWatch(state, dir, hostUser)) {
+				return { ok: true, keyRow: null, w2gRoomCode: room.code };
+			}
+		}
+	}
 
 	const token = typeof req.query.k === "string" ? req.query.k : null;
 	if (token) {
@@ -530,16 +547,25 @@ export function mediaRouter(state: AppState): Router {
 			recordAudit(db, {
 				actor: auth.keyRow
 					? `playkey:${auth.keyRow.id}`
-					: (optionalViewer(state, req)?.username ?? "anonymous"),
+					: (optionalViewer(state, req)?.username ??
+						(auth.w2gRoomCode ? `w2g:${auth.w2gRoomCode}` : "anonymous")),
 				action: "media.streamed",
 				target: `file:${f.id}`,
 				ip: clientIp(state, req),
 			});
 
+			const wantsDownload =
+				req.query.download === "1" || req.query.download === "true";
+			const safeFilename = f.original_filename.replace(/["\\\r\n]/g, "_");
 			const headers: Record<string, string> = {
 				...BYTES_HEADERS,
 				"Content-Type": f.content_type || "application/octet-stream",
 				"Cache-Control": "private, no-store",
+				...(wantsDownload
+					? {
+							"Content-Disposition": `attachment; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(f.original_filename)}`,
+						}
+					: {}),
 			};
 
 			// Untransformed on disk: honour Range so the player can seek.

@@ -1,12 +1,12 @@
-import {Database, type SQLQueryBindings} from "bun:sqlite";
-import {mkdirSync, readFileSync} from "node:fs";
-import {dirname, join} from "node:path";
-import {fileURLToPath} from "node:url";
-import {backfillUids, UID_TABLES} from "../cluster/identity.ts";
-import {dbSpan} from "../sentry.ts";
-import {ensureColumn} from "./backfill.ts";
-import {nowIso, syntheticEmailFor, type UserRow} from "./rows.ts";
-import type {Db, Row, SqlParams} from "./types.ts";
+import { Database, type SQLQueryBindings } from "bun:sqlite";
+import { mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { backfillUids, UID_TABLES } from "../cluster/identity.ts";
+import { dbSpan } from "../sentry.ts";
+import { ensureColumn } from "./backfill.ts";
+import { nowIso, syntheticEmailFor, type UserRow } from "./rows.ts";
+import type { Db, Row, SqlParams } from "./types.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 

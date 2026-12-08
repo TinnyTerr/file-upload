@@ -9,6 +9,7 @@ import {
 } from "./security/betterAuth.ts";
 import { LockoutPolicy } from "./security/lockout.ts";
 import { SessionManager } from "./security/sessions.ts";
+import { WatchRoomManager } from "./watch/rooms.ts";
 
 export interface AppState {
 	settings: Settings;
@@ -23,6 +24,7 @@ export interface AppState {
 	eventBus: EventBus;
 	eventWriter: ClusterEventWriter;
 	haltRegistry: HaltRegistry;
+	watchRooms: WatchRoomManager;
 }
 
 export function createAppState(settings: Settings, db: Db): AppState {
@@ -49,6 +51,7 @@ export function createAppState(settings: Settings, db: Db): AppState {
 		eventBus,
 		eventWriter,
 		haltRegistry: new HaltRegistry(),
+		watchRooms: new WatchRoomManager(),
 	} as AppState;
 	state.betterAuth = createBetterAuth(state);
 	return state;

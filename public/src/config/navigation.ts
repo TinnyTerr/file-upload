@@ -9,8 +9,8 @@ import {
 	Network,
 	ShieldCheck,
 } from "lucide-react";
-import type {FeatureFlag} from "./featureFlags";
-import type {PermissionFlag} from "./permissions";
+import type { FeatureFlag } from "./featureFlags";
+import type { PermissionFlag } from "./permissions";
 
 export interface NavItem {
 	label: string;

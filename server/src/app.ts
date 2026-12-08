@@ -37,6 +37,7 @@ import { remoteUploadRouter } from "./routes/remoteUpload.ts";
 import { sentryTunnelRouter } from "./routes/sentryTunnel.ts";
 import { adminTorrentsRouter, torrentsRouter } from "./routes/torrents.ts";
 import { usersRouter } from "./routes/users.ts";
+import { w2gRouter } from "./routes/w2g.ts";
 import { webhooksRouter } from "./routes/webhooks.ts";
 import { mountSpa, SERVER_ERROR_PAGE, sendErrorPage } from "./spa.ts";
 import { BUILD_VERSION } from "./version.ts";
@@ -98,6 +99,7 @@ export function createApp(state: AppState): Express {
 	app.use("/api", docsRouter(state));
 	app.use("/api/admin", adminRouter(state));
 	app.use("/api/media", mediaRouter(state));
+	app.use("/api/w2g", w2gRouter(state));
 	app.use("/api/torrents", torrentsRouter(state));
 	app.use("/api/admin/torrents", adminTorrentsRouter(state));
 	app.use("/api/cluster", clusterRouter(state));
