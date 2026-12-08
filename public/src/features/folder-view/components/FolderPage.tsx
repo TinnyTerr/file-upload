@@ -1,28 +1,37 @@
-import {ArrowLeft, Download, FolderArchive, FolderX, Save,} from "lucide-react";
-import {useEffect, useMemo, useRef, useState} from "react";
-import {useParams} from "react-router-dom";
-import {usePublicShellWidth} from "../../../components/layout/PublicShell";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent} from "../../../components/ui/card";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {Progress} from "../../../components/ui/progress";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {UserAvatar} from "../../../components/ui/user-avatar";
-import {useAuth} from "../../auth/hooks/auth";
-import {EncryptionBanner} from "../../download/components/EncryptionBanner";
-import {formatBytes} from "../../../lib/bytes";
-import {readClientKeyFromHash, readServerKeyFromQuery} from "../../../lib/download";
-import {relativeTime} from "../../../lib/time";
-import {usePageTitle} from "../../../lib/usePageTitle";
-import {useFolderKeys} from "../hooks/useFolderKeys";
-import {useDirInfo, useFolderZip} from "../hooks/useFolderView";
-import {useSaveFolder} from "../hooks/useSaveFolder";
-import type {PublicDirMember} from "../services/publicDirService";
-import {FolderBreadcrumbs} from "./FolderBreadcrumbs";
-import {FolderFilePreviewModal} from "./FolderFilePreviewModal";
-import {FolderGallery} from "./FolderGallery";
-import {FolderListing} from "./FolderListing";
-import {FolderUnlockPrompt} from "./FolderUnlockPrompt";
+import {
+	ArrowLeft,
+	Download,
+	FolderArchive,
+	FolderX,
+	Save,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useParams } from "react-router-dom";
+import { usePublicShellWidth } from "../../../components/layout/PublicShell";
+import { Button } from "../../../components/ui/button";
+import { Card, CardContent } from "../../../components/ui/card";
+import { EmptyState } from "../../../components/ui/empty-state";
+import { Progress } from "../../../components/ui/progress";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { UserAvatar } from "../../../components/ui/user-avatar";
+import { formatBytes } from "../../../lib/bytes";
+import {
+	readClientKeyFromHash,
+	readServerKeyFromQuery,
+} from "../../../lib/download";
+import { relativeTime } from "../../../lib/time";
+import { usePageTitle } from "../../../lib/usePageTitle";
+import { useAuth } from "../../auth/hooks/auth";
+import { EncryptionBanner } from "../../download/components/EncryptionBanner";
+import { useFolderKeys } from "../hooks/useFolderKeys";
+import { useDirInfo, useFolderZip } from "../hooks/useFolderView";
+import { useSaveFolder } from "../hooks/useSaveFolder";
+import type { PublicDirMember } from "../services/publicDirService";
+import { FolderBreadcrumbs } from "./FolderBreadcrumbs";
+import { FolderFilePreviewModal } from "./FolderFilePreviewModal";
+import { FolderGallery } from "./FolderGallery";
+import { FolderListing } from "./FolderListing";
+import { FolderUnlockPrompt } from "./FolderUnlockPrompt";
 
 export function FolderPage() {
 	const { slug = "" } = useParams();

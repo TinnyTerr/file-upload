@@ -1,4 +1,4 @@
-import type {EncryptionMode} from "../files/types";
+import type { EncryptionMode } from "../files/types";
 
 export interface DirectoryLink {
 	id: number;

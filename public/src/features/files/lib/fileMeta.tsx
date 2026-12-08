@@ -1,8 +1,8 @@
 import {
-	File as FileIcon,
 	FileArchive,
 	FileAudio,
 	FileCode,
+	File as FileIcon,
 	FileImage,
 	FileText,
 	FileVideo,
@@ -10,8 +10,8 @@ import {
 	ShieldAlert,
 	ShieldCheck,
 } from "lucide-react";
-import {Badge} from "../../../components/ui/badge";
-import type {EncryptionMode} from "../types";
+import { Badge } from "../../../components/ui/badge";
+import type { EncryptionMode } from "../types";
 
 /** Pick an icon for a content type. */
 export function iconForType(

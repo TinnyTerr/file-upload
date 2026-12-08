@@ -1,6 +1,6 @@
-import {ShieldAlert} from "lucide-react";
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
+import { ShieldAlert } from "lucide-react";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -9,15 +9,21 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "../../../components/ui/dialog";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {Progress} from "../../../components/ui/progress";
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
-import {deriveSealKey, isSupportedSealKdf,} from "../../files/lib/sealKey";
-import type {FileObject} from "../../files/types";
-import {base64UrlToBytes} from "../../../lib/base64url";
-import {useE2EConversion} from "../hooks/useEncryption";
-import {useRevealedKeys} from "../hooks/useRevealedKeys";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { Progress } from "../../../components/ui/progress";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "../../../components/ui/select";
+import { base64UrlToBytes } from "../../../lib/base64url";
+import { deriveSealKey, isSupportedSealKdf } from "../../files/lib/sealKey";
+import type { FileObject } from "../../files/types";
+import { useE2EConversion } from "../hooks/useEncryption";
+import { useRevealedKeys } from "../hooks/useRevealedKeys";
 
 /** Strip the key out of a pasted share URL, or take it as-is. */
 function extractKey(value: string): string {

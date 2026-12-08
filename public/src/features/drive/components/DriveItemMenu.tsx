@@ -11,7 +11,7 @@ import {
 	DropdownMenuItem,
 	DropdownMenuSeparator,
 } from "../../../components/ui/dropdown-menu";
-import {isKeyHeldByUser} from "../../files/types";
+import { isKeyHeldByUser } from "../../files/types";
 import type { DriveItem } from "../lib/items";
 
 export interface DriveActions {

@@ -1,7 +1,7 @@
-import {EyeOff, Plus} from "lucide-react";
+import { EyeOff, Plus } from "lucide-react";
 import type * as React from "react";
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -11,12 +11,12 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "../../../components/ui/dialog";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {Switch} from "../../../components/ui/switch";
-import {errorMessage} from "../../../config/api";
-import {parseDuration} from "../../../lib/time";
-import {useLinks} from "../hooks/useLinks";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { Switch } from "../../../components/ui/switch";
+import { errorMessage } from "../../../config/api";
+import { parseDuration } from "../../../lib/time";
+import { useLinks } from "../hooks/useLinks";
 
 export function CreateLinkDialog({ fileId }: { fileId: number }) {
 	const { mint } = useLinks();

@@ -1,8 +1,8 @@
-import {AlertTriangle, Download, KeyRound} from "lucide-react";
+import { AlertTriangle, Download, KeyRound } from "lucide-react";
 import type * as React from "react";
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
-import {CopyButton} from "../../../components/ui/copy-button";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
+import { CopyButton } from "../../../components/ui/copy-button";
 import {
 	Dialog,
 	DialogContent,
@@ -11,10 +11,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "../../../components/ui/dialog";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {saveBlob} from "../../../lib/download";
-import type {RevealedKey} from "../hooks/useRevealedKeys";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { saveBlob } from "../../../lib/download";
+import type { RevealedKey } from "../hooks/useRevealedKeys";
 
 /**
  * The key a seal produced, shown exactly once.

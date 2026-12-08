@@ -1,7 +1,7 @@
-import {api} from "../../../config/api";
-import type {AdminApiKey} from "../../apikeys/types";
-import type {Directory} from "../../directories/types";
-import type {FileObject} from "../../files/types";
+import { api } from "../../../config/api";
+import type { AdminApiKey } from "../../apikeys/types";
+import type { Directory } from "../../directories/types";
+import type { FileObject } from "../../files/types";
 import type {
 	AdminTorrentJob,
 	DebridSettingsInput,

@@ -1,11 +1,11 @@
-import {HardDrive} from "lucide-react";
-import {Card} from "../../../components/ui/card";
-import {Progress} from "../../../components/ui/progress";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {formatBytes, percent} from "../../../lib/bytes";
-import {cn} from "../../../lib/cn";
-import {useUsage} from "../hooks/useUsage";
+import { HardDrive } from "lucide-react";
+import { Card } from "../../../components/ui/card";
+import { Progress } from "../../../components/ui/progress";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { formatBytes, percent } from "../../../lib/bytes";
+import { cn } from "../../../lib/cn";
+import { useUsage } from "../hooks/useUsage";
 
 export function UsageMeter() {
 	const { data, isLoading } = useUsage();

@@ -1,4 +1,4 @@
-import {api, apiPath} from "../../../config/api";
+import { api, apiPath } from "../../../config/api";
 
 /** Transport for the admin "Connection" debug tab. Nothing here is stored. */
 export const connectionService = {

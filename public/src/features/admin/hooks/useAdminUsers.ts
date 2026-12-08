@@ -1,8 +1,8 @@
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {adminService} from "../services/adminService";
-import type {UserPermissions} from "../types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { adminService } from "../services/adminService";
+import type { UserPermissions } from "../types";
 
 const USERS_KEY = ["admin", "users"] as const;
 

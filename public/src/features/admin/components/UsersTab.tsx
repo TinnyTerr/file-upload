@@ -1,29 +1,37 @@
-import {useQueryClient} from "@tanstack/react-query";
-import {Pencil, Search, Shield, Trash2, UserCheck, UserPlus, Users,} from "lucide-react";
-import {useMemo, useState} from "react";
-import {useNavigate} from "react-router-dom";
-import {toast} from "sonner";
-import {Badge} from "../../../components/ui/badge";
-import {Button} from "../../../components/ui/button";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {Input} from "../../../components/ui/input";
-import {ListRow} from "../../../components/ui/list-row";
-import {Progress} from "../../../components/ui/progress";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {UserAvatar} from "../../../components/ui/user-avatar";
-import {PERMISSION_FLAGS} from "../../../config/permissions";
-import {useAuth} from "../../auth/hooks/auth";
-import {authClient} from "../../../lib/authClient";
-import {formatBytes, percent} from "../../../lib/bytes";
-import {present} from "../../../lib/present";
-import {formatDate} from "../../../lib/time";
-import {useDialogs} from "../../../providers/DialogProvider";
-import {useStorageDetails} from "../hooks/useAdminDashboard";
-import {useAdminUsers} from "../hooks/useAdminUsers";
-import type {AdminUser} from "../types";
-import {PermissionsDialog} from "./PermissionsDialog";
-import {UserFormDialog} from "./UserFormDialog";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+	Pencil,
+	Search,
+	Shield,
+	Trash2,
+	UserCheck,
+	UserPlus,
+	Users,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
+import { EmptyState } from "../../../components/ui/empty-state";
+import { Input } from "../../../components/ui/input";
+import { ListRow } from "../../../components/ui/list-row";
+import { Progress } from "../../../components/ui/progress";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { UserAvatar } from "../../../components/ui/user-avatar";
+import { PERMISSION_FLAGS } from "../../../config/permissions";
+import { authClient } from "../../../lib/authClient";
+import { formatBytes, percent } from "../../../lib/bytes";
+import { present } from "../../../lib/present";
+import { formatDate } from "../../../lib/time";
+import { useDialogs } from "../../../providers/DialogProvider";
+import { useAuth } from "../../auth/hooks/auth";
+import { useStorageDetails } from "../hooks/useAdminDashboard";
+import { useAdminUsers } from "../hooks/useAdminUsers";
+import type { AdminUser } from "../types";
+import { PermissionsDialog } from "./PermissionsDialog";
+import { UserFormDialog } from "./UserFormDialog";
 
 export function UsersTab() {
 	const { list, remove } = useAdminUsers();

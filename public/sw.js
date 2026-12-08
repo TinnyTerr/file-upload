@@ -15,64 +15,64 @@
 self.addEventListener("install", () => self.skipWaiting());
 
 self.addEventListener("activate", (event) => {
-    event.waitUntil(
-        (async () => {
-            if (self.registration.navigationPreload) {
-                await self.registration.navigationPreload.enable();
-            }
-            await self.clients.claim();
-        })(),
-    );
+	event.waitUntil(
+		(async () => {
+			if (self.registration.navigationPreload) {
+				await self.registration.navigationPreload.enable();
+			}
+			await self.clients.claim();
+		})(),
+	);
 });
 
 /** Gateway statuses a reverse proxy answers with when the app is down. The
  * app's own 503 (client not built) is HTML and is passed through. */
 function isProxyFailure(res) {
-    if (res.status === 502 || res.status === 504) return true;
-    if (res.status !== 503) return false;
-    return !(res.headers.get("content-type") ?? "").includes("text/html");
+	if (res.status === 502 || res.status === 504) return true;
+	if (res.status !== 503) return false;
+	return !(res.headers.get("content-type") ?? "").includes("text/html");
 }
 
 self.addEventListener("fetch", (event) => {
-    const req = event.request;
-    if (req.mode !== "navigate" || req.method !== "GET") return;
-    const url = new URL(req.url);
-    if (url.origin !== self.location.origin) return;
-    if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
+	const req = event.request;
+	if (req.mode !== "navigate" || req.method !== "GET") return;
+	const url = new URL(req.url);
+	if (url.origin !== self.location.origin) return;
+	if (url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
 
-    event.respondWith(
-        (async () => {
-            try {
-                const res = (await event.preloadResponse) ?? (await fetch(req));
-                if (isProxyFailure(res)) return fallback(res.status);
-                return res;
-            } catch {
-                return fallback(0);
-            }
-        })(),
-    );
+	event.respondWith(
+		(async () => {
+			try {
+				const res = (await event.preloadResponse) ?? (await fetch(req));
+				if (isProxyFailure(res)) return fallback(res.status);
+				return res;
+			} catch {
+				return fallback(0);
+			}
+		})(),
+	);
 });
 
 /** status 0 = the network request itself failed. */
 function fallback(status) {
-    const offline = status === 0 || !self.navigator.onLine;
-    const code = offline ? "Offline" : String(status);
-    const title = offline ? "No connection" : "Server unreachable";
-    const detail = offline
-        ? "This device can't reach the network. The page reloads when the connection returns."
-        : "The server isn't responding. Retrying automatically.";
-    return new Response(page(code, title, detail, offline), {
-        status: 503,
-        headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-store",
-        },
-    });
+	const offline = status === 0 || !self.navigator.onLine;
+	const code = offline ? "Offline" : String(status);
+	const title = offline ? "No connection" : "Server unreachable";
+	const detail = offline
+		? "This device can't reach the network. The page reloads when the connection returns."
+		: "The server isn't responding. Retrying automatically.";
+	return new Response(page(code, title, detail, offline), {
+		status: 503,
+		headers: {
+			"Content-Type": "text/html; charset=utf-8",
+			"Cache-Control": "no-store",
+		},
+	});
 }
 
 /* Palette mirrors client/src/index.css and server/src/spa.ts renderErrorPage. */
 function page(code, title, detail, offline) {
-    return `<!doctype html>
+	return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">

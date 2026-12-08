@@ -1,16 +1,22 @@
-import {CloudDownload, Download, FolderOpen, RotateCcw, Trash2,} from "lucide-react";
-import {Link} from "react-router-dom";
-import {Badge} from "../../../components/ui/badge";
-import {Button} from "../../../components/ui/button";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {ListRow} from "../../../components/ui/list-row";
-import {Progress} from "../../../components/ui/progress";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {formatBytes} from "../../../lib/bytes";
-import {present} from "../../../lib/present";
-import {formatEta, relativeTime} from "../../../lib/time";
-import type {TorrentJob, TorrentStatus} from "../types";
+import {
+	CloudDownload,
+	Download,
+	FolderOpen,
+	RotateCcw,
+	Trash2,
+} from "lucide-react";
+import { Link } from "react-router-dom";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
+import { EmptyState } from "../../../components/ui/empty-state";
+import { ListRow } from "../../../components/ui/list-row";
+import { Progress } from "../../../components/ui/progress";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { formatBytes } from "../../../lib/bytes";
+import { present } from "../../../lib/present";
+import { formatEta, relativeTime } from "../../../lib/time";
+import type { TorrentJob, TorrentStatus } from "../types";
 
 const STATUS_BADGE: Record<
 	TorrentStatus,

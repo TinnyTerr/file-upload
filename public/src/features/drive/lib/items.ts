@@ -1,6 +1,6 @@
-import type {Directory} from "../../directories/types";
-import type {FileObject} from "../../files/types";
-import type {DriveChildren} from "../types";
+import type { Directory } from "../../directories/types";
+import type { FileObject } from "../../files/types";
+import type { DriveChildren } from "../types";
 
 /** One row in the explorer. Folders and files are selected, moved and deleted
  * through the same code paths, so they share one shape everywhere except where

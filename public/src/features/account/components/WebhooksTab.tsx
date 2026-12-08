@@ -1,16 +1,16 @@
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {Plus, Send, Trash2} from "lucide-react";
-import {useState} from "react";
-import {toast} from "sonner";
-import {Badge} from "../../../components/ui/badge";
-import {Button} from "../../../components/ui/button";
-import {Checkbox} from "../../../components/ui/checkbox";
-import {CopyButton} from "../../../components/ui/copy-button";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {api, errorMessage} from "../../../config/api";
-import {formatDateTime} from "../../../lib/time";
-import {useDialogs} from "../../../providers/DialogProvider";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Send, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
+import { Checkbox } from "../../../components/ui/checkbox";
+import { CopyButton } from "../../../components/ui/copy-button";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { api, errorMessage } from "../../../config/api";
+import { formatDateTime } from "../../../lib/time";
+import { useDialogs } from "../../../providers/DialogProvider";
 
 interface Webhook {
 	id: number;

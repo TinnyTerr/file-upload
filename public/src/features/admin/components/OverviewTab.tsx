@@ -1,16 +1,40 @@
-import {Archive, Clock, Link2Off, RefreshCw, Save, Trash2, Wrench,} from "lucide-react";
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
-import {Input} from "../../../components/ui/input";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {formatBytes} from "../../../lib/bytes";
-import {useStorageDetails, useStorageMutations,} from "../hooks/useAdminDashboard";
-import {useBulk} from "../hooks/useBulk";
-import type {LifecycleJob} from "../types";
-import {BulkConfirmDialog} from "./BulkConfirmDialog";
-import {BarList, Donut, QuotaBars, StackedBar, StatusPills, StorageRing,} from "./charts";
-import {StatsGrid} from "./StatsGrid";
+import {
+	Archive,
+	Clock,
+	Link2Off,
+	RefreshCw,
+	Save,
+	Trash2,
+	Wrench,
+} from "lucide-react";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../../../components/ui/card";
+import { Input } from "../../../components/ui/input";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { formatBytes } from "../../../lib/bytes";
+import {
+	useStorageDetails,
+	useStorageMutations,
+} from "../hooks/useAdminDashboard";
+import { useBulk } from "../hooks/useBulk";
+import type { LifecycleJob } from "../types";
+import { BulkConfirmDialog } from "./BulkConfirmDialog";
+import {
+	BarList,
+	Donut,
+	QuotaBars,
+	StackedBar,
+	StatusPills,
+	StorageRing,
+} from "./charts";
+import { StatsGrid } from "./StatsGrid";
 
 const JOBS: { id: LifecycleJob; label: string; icon: typeof Archive }[] = [
 	{ id: "archive-idle", label: "Archive idle", icon: Archive },

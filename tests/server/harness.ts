@@ -13,7 +13,10 @@ import { createApp } from "../../server/src/app.ts";
 import { createAppState } from "../../server/src/appState.ts";
 import type { Settings } from "../../server/src/config.ts";
 import { nowIso, type UserRow } from "../../server/src/db/rows.ts";
-import { createSqliteDb, syncBetterAuthUser } from "../../server/src/db/sqlite.ts";
+import {
+	createSqliteDb,
+	syncBetterAuthUser,
+} from "../../server/src/db/sqlite.ts";
 import type { Db } from "../../server/src/db/types.ts";
 import { ensurePermissions } from "../../server/src/permissions.ts";
 import { hashPassword } from "../../server/src/security/passwords.ts";

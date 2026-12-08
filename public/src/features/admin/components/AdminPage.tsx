@@ -1,22 +1,34 @@
-import {Files, HardDrive, Link2, ShieldCheck, ShieldX, Users,} from "lucide-react";
-import {useSearchParams} from "react-router-dom";
-import {PageHeader} from "../../../components/layout/PageHeader";
-import {Card, CardContent} from "../../../components/ui/card";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {Tabs, TabsContent, TabsList, TabsTrigger} from "../../../components/ui/tabs";
-import {useAuth} from "../../auth/hooks/auth";
-import {formatBytes} from "../../../lib/bytes";
-import {useDiskStats} from "../hooks/useAdminDashboard";
-import {AuditTab} from "./AuditTab";
-import {AuthTab} from "./AuthTab";
-import {BackendTab} from "./BackendTab";
-import {ConnectionTab} from "./ConnectionTab";
-import {FilesTab} from "./FilesTab";
-import {InvitesTab} from "./InvitesTab";
-import {KeysTab} from "./KeysTab";
-import {OverviewTab} from "./OverviewTab";
-import {TorrentsTab} from "./TorrentsTab";
-import {UsersTab} from "./UsersTab";
+import {
+	Files,
+	HardDrive,
+	Link2,
+	ShieldCheck,
+	ShieldX,
+	Users,
+} from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { PageHeader } from "../../../components/layout/PageHeader";
+import { Card, CardContent } from "../../../components/ui/card";
+import { EmptyState } from "../../../components/ui/empty-state";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "../../../components/ui/tabs";
+import { formatBytes } from "../../../lib/bytes";
+import { useAuth } from "../../auth/hooks/auth";
+import { useDiskStats } from "../hooks/useAdminDashboard";
+import { AuditTab } from "./AuditTab";
+import { AuthTab } from "./AuthTab";
+import { BackendTab } from "./BackendTab";
+import { ConnectionTab } from "./ConnectionTab";
+import { FilesTab } from "./FilesTab";
+import { InvitesTab } from "./InvitesTab";
+import { KeysTab } from "./KeysTab";
+import { OverviewTab } from "./OverviewTab";
+import { TorrentsTab } from "./TorrentsTab";
+import { UsersTab } from "./UsersTab";
 
 function StatCard({
 	icon: Icon,

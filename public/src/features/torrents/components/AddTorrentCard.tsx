@@ -1,12 +1,18 @@
-import {Magnet, Upload} from "lucide-react";
-import {useRef, useState} from "react";
-import {toast} from "sonner";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {FolderPicker} from "../../drive/components/FolderPicker";
-import type {AddTorrentInput, TorrentConfig} from "../types";
+import { Magnet, Upload } from "lucide-react";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../../../components/ui/card";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { FolderPicker } from "../../drive/components/FolderPicker";
+import type { AddTorrentInput, TorrentConfig } from "../types";
 
 async function readAsBase64(file: File): Promise<string> {
 	const buffer = new Uint8Array(await file.arrayBuffer());

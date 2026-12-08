@@ -1,5 +1,9 @@
-import {base64UrlToBytes, bytesToBase64Url, randomKey} from "../../../lib/base64url";
-import {decryptBlob, encryptBlob} from "../../../workers/aeadClient";
+import {
+	base64UrlToBytes,
+	bytesToBase64Url,
+	randomKey,
+} from "../../../lib/base64url";
+import { decryptBlob, encryptBlob } from "../../../workers/aeadClient";
 
 const KEY_CHECK_TEXT = "fileupload:directory-key-check:v1";
 

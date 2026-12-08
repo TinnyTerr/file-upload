@@ -1,6 +1,6 @@
-import {EncryptionBadge} from "../../../files/lib/fileMeta";
-import {formatBytes} from "../../../../lib/bytes";
-import {cn} from "../../../../lib/cn";
+import { formatBytes } from "../../../../lib/bytes";
+import { cn } from "../../../../lib/cn";
+import { EncryptionBadge } from "../../../files/lib/fileMeta";
 import { useDropTarget } from "../../hooks/useDropTarget";
 import { useExplorer } from "../../hooks/useExplorer";
 import { type DriveItem, itemKey, itemName } from "../../lib/items";

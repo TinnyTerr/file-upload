@@ -1,9 +1,9 @@
-import {Button} from "../../../../../components/ui/button";
-import {Progress} from "../../../../../components/ui/progress";
-import {UploadQueue} from "../../../../files/components/UploadQueue";
-import {useUpload} from "../../../../files/hooks/useUpload";
-import type {TreeProgress} from "../../../hooks/useDriveUpload";
-import {Section} from "./DetailRow";
+import { Button } from "../../../../../components/ui/button";
+import { Progress } from "../../../../../components/ui/progress";
+import { UploadQueue } from "../../../../files/components/UploadQueue";
+import { useUpload } from "../../../../files/hooks/useUpload";
+import type { TreeProgress } from "../../../hooks/useDriveUpload";
+import { Section } from "./DetailRow";
 
 /** In-flight uploads. Mirrors the header's status indicator, which survives
  * navigation; this one is here so you can watch progress without leaving the

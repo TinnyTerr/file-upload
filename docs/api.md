@@ -57,7 +57,7 @@ for f in files:
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/files/", {
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 const { files } = await res.json();
 console.log(files);
@@ -67,27 +67,27 @@ Response (200 OK):
 
 ```json
 {
-  "files": [
-    {
-      "id": 1,
-      "original_filename": "report.pdf",
-      "size_bytes": 204800,
-      "encryption_mode": "none",
-      "source_type": "upload",
-      "created_at": "2026-01-15T10:30:00Z",
-      "links": [
-        {
-          "id": 1,
-          "slug": "ab12cd34",
-          "use_count": 0,
-          "max_uses": null,
-          "expires_at": null,
-          "active": true,
-          "hide_uploader": false
-        }
-      ]
-    }
-  ]
+	"files": [
+		{
+			"id": 1,
+			"original_filename": "report.pdf",
+			"size_bytes": 204800,
+			"encryption_mode": "none",
+			"source_type": "upload",
+			"created_at": "2026-01-15T10:30:00Z",
+			"links": [
+				{
+					"id": 1,
+					"slug": "ab12cd34",
+					"use_count": 0,
+					"max_uses": null,
+					"expires_at": null,
+					"active": true,
+					"hide_uploader": false
+				}
+			]
+		}
+	]
 }
 ```
 
@@ -98,16 +98,16 @@ metadata.
 
 Form fields:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `file` | file | yes | The file binary. |
-| `original_filename` | string | yes | Filename to display to recipients. |
-| `encryption_mode` | string | no | `none` \| `server` \| `client` (default: `none`). |
-| `max_uses` | integer | no | Maximum number of downloads before the link is exhausted. |
-| `expires_in_seconds` | integer | no | TTL in seconds from now. |
-| `compress` | boolean | no | Compress the file before storing (default `false`). |
-| `randomize_filename` | boolean | no | Store under a random name (default `false`). |
-| `directory_id` | integer | no | Upload straight into a folder, at any depth. |
+| Name                 | Type    | Required | Description                                               |
+| -------------------- | ------- | -------- | --------------------------------------------------------- |
+| `file`               | file    | yes      | The file binary.                                          |
+| `original_filename`  | string  | yes      | Filename to display to recipients.                        |
+| `encryption_mode`    | string  | no       | `none` \| `server` \| `client` (default: `none`).         |
+| `max_uses`           | integer | no       | Maximum number of downloads before the link is exhausted. |
+| `expires_in_seconds` | integer | no       | TTL in seconds from now.                                  |
+| `compress`           | boolean | no       | Compress the file before storing (default `false`).       |
+| `randomize_filename` | boolean | no       | Store under a random name (default `false`).              |
+| `directory_id`       | integer | no       | Upload straight into a folder, at any depth.              |
 
 **A folder decides the encryption.** When `directory_id` is set, the file takes
 that folder's effective encryption and `encryption_mode` is ignored — as are
@@ -149,9 +149,9 @@ form.append("original_filename", "report.pdf");
 form.append("encryption_mode", "none");
 
 const res = await fetch("{{BASE_URL}}/api/files/upload", {
-  method: "POST",
-  headers: { "Authorization": "Bearer <your-api-key>", ...form.getHeaders() },
-  body: form,
+	method: "POST",
+	headers: { Authorization: "Bearer <your-api-key>", ...form.getHeaders() },
+	body: form,
 });
 console.log(await res.json());
 ```
@@ -160,12 +160,12 @@ Response (200 OK):
 
 ```json
 {
-  "id": 1,
-  "slug": "ab12cd34",
-  "url": "{{BASE_URL}}/api/file/ab12cd34",
-  "raw_url": "{{BASE_URL}}/api/file/ab12cd34/raw",
-  "encryption_mode": "none",
-  "access_key": null
+	"id": 1,
+	"slug": "ab12cd34",
+	"url": "{{BASE_URL}}/api/file/ab12cd34",
+	"raw_url": "{{BASE_URL}}/api/file/ab12cd34/raw",
+	"encryption_mode": "none",
+	"access_key": null
 }
 ```
 
@@ -176,9 +176,9 @@ permission.
 
 Path parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `file_id` | integer | yes | The numeric file ID. |
+| Name      | Type    | Required | Description          |
+| --------- | ------- | -------- | -------------------- |
+| `file_id` | integer | yes      | The numeric file ID. |
 
 ```bash
 curl -X DELETE "{{BASE_URL}}/api/files/1" \
@@ -194,8 +194,8 @@ requests.delete(
 
 ```javascript
 await fetch("{{BASE_URL}}/api/files/1", {
-  method: "DELETE",
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	method: "DELETE",
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 ```
 
@@ -212,9 +212,9 @@ up in `Content-Disposition` and in ZIP member names.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `original_filename` | string | yes | New filename, max 512 characters. |
+| Name                | Type   | Required | Description                       |
+| ------------------- | ------ | -------- | --------------------------------- |
+| `original_filename` | string | yes      | New filename, max 512 characters. |
 
 ```bash
 curl -X PATCH "{{BASE_URL}}/api/files/1" \
@@ -233,12 +233,12 @@ requests.patch(
 
 ```javascript
 await fetch("{{BASE_URL}}/api/files/1", {
-  method: "PATCH",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ original_filename: "quarterly-report.pdf" })
+	method: "PATCH",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ original_filename: "quarterly-report.pdf" }),
 });
 ```
 
@@ -250,9 +250,9 @@ Moves the file into a folder, or out to the root.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `directory_id` | integer or null | yes | Target folder, or `null` for the root. |
+| Name           | Type            | Required | Description                            |
+| -------------- | --------------- | -------- | -------------------------------------- |
+| `directory_id` | integer or null | yes      | Target folder, or `null` for the root. |
 
 A moved file keeps the key its bytes are already under — moving is not
 re-encryption. Use `PATCH /api/files/{file_id}/encryption` afterwards to adopt
@@ -276,12 +276,12 @@ requests.patch(
 
 ```javascript
 await fetch("{{BASE_URL}}/api/files/1/move", {
-  method: "PATCH",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ directory_id: 7 })
+	method: "PATCH",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ directory_id: 7 }),
 });
 ```
 
@@ -297,18 +297,18 @@ destination folder.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `directory_id` | integer or null | no | Target folder; omit or `null` for the root. |
+| Name           | Type            | Required | Description                                 |
+| -------------- | --------------- | -------- | ------------------------------------------- |
+| `directory_id` | integer or null | no       | Target folder; omit or `null` for the root. |
 
-The copy carries the *resolved* encryption of the source. If the destination
+The copy carries the _resolved_ encryption of the source. If the destination
 resolves to the same key, the copy inherits from it; otherwise the copy becomes
 its own break point holding a materialised key, because inheriting would label
 the bytes with a key that doesn't describe them. A fresh share link is minted.
 
 Copying **into** a `client` or `sealed` folder is refused with `409` — the
 server holds no key for such a folder, so it cannot decide the copy's
-inheritance without lying about it. Copying a `client` or `sealed` file *out* of
+inheritance without lying about it. Copying a `client` or `sealed` file _out_ of
 one is fine: the bytes and the key you hold are unchanged.
 
 Returns the new file, in the same shape as `GET /api/files/`.
@@ -330,12 +330,12 @@ requests.post(
 
 ```javascript
 await fetch("{{BASE_URL}}/api/files/1/copy", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ directory_id: 7 })
+	method: "POST",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ directory_id: 7 }),
 });
 ```
 
@@ -367,7 +367,7 @@ with requests.get(
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/files/1/content", {
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 const bytes = new Uint8Array(await res.arrayBuffer());
 ```
@@ -380,15 +380,15 @@ large file.
 
 Body — pass exactly one of:
 
-| Name | Type | Description |
-| --- | --- | --- |
-| `mode` | `"none"` or `"server"` | Give this file its own encryption. `server` mints a fresh key. |
-| `adopt_parent` | boolean | Drop the file's own key and follow its folder's chain again. |
-| `password` | string | Optional, only with `mode: "server"`: use this password as the `?ek=` secret instead of a random token. Minimum 8 characters. |
+| Name           | Type                   | Description                                                                                                                   |
+| -------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `mode`         | `"none"` or `"server"` | Give this file its own encryption. `server` mints a fresh key.                                                                |
+| `adopt_parent` | boolean                | Drop the file's own key and follow its folder's chain again.                                                                  |
+| `password`     | string                 | Optional, only with `mode: "server"`: use this password as the `?ek=` secret instead of a random token. Minimum 8 characters. |
 
 `client` and `sealed` files are refused with 409 — the server holds no key for
-them, so it cannot rewrite them. See *Converting to and from end-to-end
-encryption* below.
+them, so it cannot rewrite them. See _Converting to and from end-to-end
+encryption_ below.
 
 ```bash
 curl -X PATCH "{{BASE_URL}}/api/files/1/encryption" \
@@ -408,12 +408,12 @@ print(resp.json()["access_key"])
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/files/1/encryption", {
-  method: "PATCH",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ mode: "server" })
+	method: "PATCH",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ mode: "server" }),
 });
 const { access_key } = await res.json();
 ```
@@ -429,9 +429,9 @@ secret clears the guess counter on every one of the file's links.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `password` | string | no | 8–256 characters. Omit to mint a random token instead. |
+| Name       | Type   | Required | Description                                            |
+| ---------- | ------ | -------- | ------------------------------------------------------ |
+| `password` | string | no       | 8–256 characters. Omit to mint a random token instead. |
 
 ```bash
 curl -X PUT "{{BASE_URL}}/api/files/1/access" \
@@ -453,13 +453,13 @@ Only `server`-mode files have an access secret; anything else is refused.
 Encrypts an already-uploaded file with a fresh key, returns that key **once**,
 and keeps no copy of it. From this point the server cannot read the file: it
 behaves exactly like a `client`-mode one, and the key must travel in the URL
-*fragment* (`#ek=`), never as a `?ek=` query parameter.
+_fragment_ (`#ek=`), never as a `?ek=` query parameter.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `password` | string | no | Derive the key from this password instead of a random one, so there is something to remember rather than something to write down. |
+| Name       | Type   | Required | Description                                                                                                                       |
+| ---------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `password` | string | no       | Derive the key from this password instead of a random one, so there is something to remember rather than something to write down. |
 
 ```bash
 curl -X POST "{{BASE_URL}}/api/files/1/seal" \
@@ -476,20 +476,20 @@ key = resp.json()["key"]   # store this now; it is never shown again
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/files/1/seal", {
-  method: "POST",
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	method: "POST",
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
-const { key } = await res.json();  // store this now
+const { key } = await res.json(); // store this now
 ```
 
 Response (200 OK) — the file object, plus:
 
 ```json
 {
-  "key": "IY0m5v1oQ...",
-  "key_is_password": false,
-  "seal_salt": null,
-  "seal_kdf": null
+	"key": "IY0m5v1oQ...",
+	"key_is_password": false,
+	"seal_salt": null,
+	"seal_kdf": null
 }
 ```
 
@@ -511,9 +511,9 @@ end-to-end content stopped being end-to-end.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `replaced_file_id` | integer | yes | The old file, deleted on success. |
+| Name               | Type    | Required | Description                       |
+| ------------------ | ------- | -------- | --------------------------------- |
+| `replaced_file_id` | integer | yes      | The old file, deleted on success. |
 
 At least one of the two files must be `client` or `sealed`, otherwise the
 request is refused with 400 — this endpoint is not a general "delete that one
@@ -539,17 +539,17 @@ limits.
 
 Path parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `file_id` | integer | yes | The numeric file ID. |
+| Name      | Type    | Required | Description          |
+| --------- | ------- | -------- | -------------------- |
+| `file_id` | integer | yes      | The numeric file ID. |
 
 Request body (JSON):
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `max_uses` | integer \| null | no | Maximum downloads. `null` = unlimited. |
-| `expires_in_seconds` | integer \| null | no | TTL in seconds from now. |
-| `hide_uploader` | boolean | no | If true, the uploader's name and avatar are hidden from recipients (default `false`). |
+| Name                 | Type            | Required | Description                                                                           |
+| -------------------- | --------------- | -------- | ------------------------------------------------------------------------------------- |
+| `max_uses`           | integer \| null | no       | Maximum downloads. `null` = unlimited.                                                |
+| `expires_in_seconds` | integer \| null | no       | TTL in seconds from now.                                                              |
+| `hide_uploader`      | boolean         | no       | If true, the uploader's name and avatar are hidden from recipients (default `false`). |
 
 ```bash
 curl -X POST "{{BASE_URL}}/api/files/1/links" \
@@ -569,12 +569,12 @@ print(resp.json()["url"])
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/files/1/links", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ max_uses: 10, expires_in_seconds: 86400 }),
+	method: "POST",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ max_uses: 10, expires_in_seconds: 86400 }),
 });
 console.log(await res.json());
 ```
@@ -583,11 +583,11 @@ Response (200 OK):
 
 ```json
 {
-  "slug": "ab12cd34",
-  "url": "{{BASE_URL}}/api/file/ab12cd34",
-  "raw_url": "{{BASE_URL}}/api/file/ab12cd34/raw",
-  "encryption_mode": "none",
-  "access_key": null
+	"slug": "ab12cd34",
+	"url": "{{BASE_URL}}/api/file/ab12cd34",
+	"raw_url": "{{BASE_URL}}/api/file/ab12cd34/raw",
+	"encryption_mode": "none",
+	"access_key": null
 }
 ```
 
@@ -598,12 +598,12 @@ you want to change.
 
 Request body (JSON):
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `max_uses` | integer \| null | no | New download cap. `null` = unlimited. |
-| `expires_in_seconds` | integer \| null | no | New TTL from now. |
-| `active` | boolean | no | Enable or disable the link. |
-| `hide_uploader` | boolean | no | Toggle uploader visibility for recipients. |
+| Name                 | Type            | Required | Description                                |
+| -------------------- | --------------- | -------- | ------------------------------------------ |
+| `max_uses`           | integer \| null | no       | New download cap. `null` = unlimited.      |
+| `expires_in_seconds` | integer \| null | no       | New TTL from now.                          |
+| `active`             | boolean         | no       | Enable or disable the link.                |
+| `hide_uploader`      | boolean         | no       | Toggle uploader visibility for recipients. |
 
 ```bash
 curl -X PATCH "{{BASE_URL}}/api/links/1" \
@@ -622,12 +622,12 @@ requests.patch(
 
 ```javascript
 await fetch("{{BASE_URL}}/api/links/1", {
-  method: "PATCH",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ active: false }),
+	method: "PATCH",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ active: false }),
 });
 ```
 
@@ -656,8 +656,8 @@ requests.delete(
 
 ```javascript
 await fetch("{{BASE_URL}}/api/links/1", {
-  method: "DELETE",
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	method: "DELETE",
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 ```
 
@@ -680,9 +680,9 @@ it trusts (`XX` = no data, `T1` = Tor). Counts are per node and kept for 90 days
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `days` | integer | no | Window length, 1–90. Default 30. |
+| Name   | Type    | Required | Description                      |
+| ------ | ------- | -------- | -------------------------------- |
+| `days` | integer | no       | Window length, 1–90. Default 30. |
 
 ```bash
 curl "{{BASE_URL}}/api/link-stats/file/1?days=7" \
@@ -693,11 +693,14 @@ Response (200 OK):
 
 ```json
 {
-  "days": 7,
-  "totals": { "view": 12, "download": 5, "save": 0 },
-  "last_event_at": "2026-10-25T16:05:46.000Z",
-  "series": [{ "day": "2026-10-19", "view": 0, "download": 0, "save": 0 }],
-  "countries": [{ "country": "GB", "count": 4 }, { "country": null, "count": 1 }]
+	"days": 7,
+	"totals": { "view": 12, "download": 5, "save": 0 },
+	"last_event_at": "2026-10-25T16:05:46.000Z",
+	"series": [{ "day": "2026-10-19", "view": 0, "download": 0, "save": 0 }],
+	"countries": [
+		{ "country": "GB", "count": 4 },
+		{ "country": null, "count": 1 }
+	]
 }
 ```
 
@@ -713,11 +716,11 @@ Events: `file.uploaded`, `file.downloaded`, `link.created`, `dropbox.received`,
 
 Formats:
 
-| `format` | Body |
-| --- | --- |
+| `format`         | Body                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `json` (default) | `{"event", "fired_at", "data"}`, signed: `X-Webhook-Signature` is the hex HMAC-SHA256 of the raw body under the hook's secret. |
-| `discord` | `{"content": "**Title** — sentence"}` for a Discord channel webhook URL. |
-| `ntfy` | A plain-text sentence, with `Title` and `Tags` headers, for an ntfy topic URL. |
+| `discord`        | `{"content": "**Title** — sentence"}` for a Discord channel webhook URL.                                                       |
+| `ntfy`           | A plain-text sentence, with `Title` and `Tags` headers, for an ntfy topic URL.                                                 |
 
 ### GET /api/webhooks/ — List your webhooks
 
@@ -726,7 +729,11 @@ Returns `{ "webhooks": [...], "events": [...], "formats": [...] }`.
 ### POST /api/webhooks/ — Create a webhook
 
 ```json
-{ "url": "https://ntfy.sh/my-topic", "events": ["torrent.completed"], "format": "ntfy" }
+{
+	"url": "https://ntfy.sh/my-topic",
+	"events": ["torrent.completed"],
+	"format": "ntfy"
+}
 ```
 
 The response includes `secret` — shown once.
@@ -748,9 +755,9 @@ auth.
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `ek` | string | no | Server-mode access key (required for server-encrypted files). |
+| Name | Type   | Required | Description                                                   |
+| ---- | ------ | -------- | ------------------------------------------------------------- |
+| `ek` | string | no       | Server-mode access key (required for server-encrypted files). |
 
 ```bash
 curl "{{BASE_URL}}/api/file/ab12cd34/info"
@@ -771,16 +778,16 @@ Response (200 OK):
 
 ```json
 {
-  "original_filename": "report.pdf",
-  "content_type": "application/pdf",
-  "size_bytes": 204800,
-  "encryption_mode": "none",
-  "compressed": false,
-  "use_count": 2,
-  "max_uses": 10,
-  "expires_at": null,
-  "uploader": { "username": "alice", "has_avatar": true, "user_id": 5 },
-  "already_saved": false
+	"original_filename": "report.pdf",
+	"content_type": "application/pdf",
+	"size_bytes": 204800,
+	"encryption_mode": "none",
+	"compressed": false,
+	"use_count": 2,
+	"max_uses": 10,
+	"expires_at": null,
+	"uploader": { "username": "alice", "has_avatar": true, "user_id": 5 },
+	"already_saved": false
 }
 ```
 
@@ -794,9 +801,9 @@ locally.
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `ek` | string | no | Required for server-encrypted files. The access key returned by the upload or link creation response. |
+| Name | Type   | Required | Description                                                                                           |
+| ---- | ------ | -------- | ----------------------------------------------------------------------------------------------------- |
+| `ek` | string | no       | Required for server-encrypted files. The access key returned by the upload or link creation response. |
 
 ```bash
 # Unencrypted
@@ -822,9 +829,9 @@ import fetch from "node-fetch";
 const res = await fetch("{{BASE_URL}}/api/file/ab12cd34/raw");
 const dest = createWriteStream("download.pdf");
 await new Promise((resolve, reject) => {
-  res.body.pipe(dest);
-  res.body.on("error", reject);
-  dest.on("finish", resolve);
+	res.body.pipe(dest);
+	res.body.on("error", reject);
+	dest.on("finish", resolve);
 });
 ```
 
@@ -872,9 +879,9 @@ are `client` and `sealed` ones, which the server has no key for.
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `ek` | string | no | Required for server-encrypted files, same secret `/raw` wants, same per-slug throttle when it is a password. |
+| Name | Type   | Required | Description                                                                                                  |
+| ---- | ------ | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `ek` | string | no       | Required for server-encrypted files, same secret `/raw` wants, same per-slug throttle when it is a password. |
 
 Encrypted or compressed bytes are reproduced from byte zero, so those responses
 are 200-only with no `Accept-Ranges` — seeking is unavailable. Untransformed
@@ -907,7 +914,7 @@ for d in resp.json()["directories"]:
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/directories/", {
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 const { directories } = await res.json();
 console.log(directories);
@@ -917,23 +924,23 @@ Response (200 OK):
 
 ```json
 {
-  "directories": [
-    {
-      "id": 1,
-      "title": "Project files",
-      "slug": "xy99zz",
-      "file_count": 4,
-      "total_bytes": 819200,
-      "encryption_mode": "none",
-      "parent_directory_id": null,
-      "subdirectory_count": 2,
-      "encryption_overridden": true,
-      "inherited_from_directory_id": null,
-      "gallery_view": false,
-      "role": "owner",
-      "created_at": "2026-01-10T09:00:00Z"
-    }
-  ]
+	"directories": [
+		{
+			"id": 1,
+			"title": "Project files",
+			"slug": "xy99zz",
+			"file_count": 4,
+			"total_bytes": 819200,
+			"encryption_mode": "none",
+			"parent_directory_id": null,
+			"subdirectory_count": 2,
+			"encryption_overridden": true,
+			"inherited_from_directory_id": null,
+			"gallery_view": false,
+			"role": "owner",
+			"created_at": "2026-01-10T09:00:00Z"
+		}
+	]
 }
 ```
 
@@ -944,13 +951,13 @@ else is a child, at most 10 levels deep.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `title` | string | no | Defaults to `Untitled folder`. |
-| `parent_directory_id` | integer | no | Containing folder. Omit for a root-level folder. |
-| `encryption_mode` | `"none"` or `"server"` | no | Root-level folders only — a child always inherits its parent's, and passing this on a child is refused. |
-| `password` | string | no | With `encryption_mode: "server"`: use this password as the `?ek=` secret instead of a random token. |
-| `expires_in_seconds` | integer | no | Auto-expiry for the folder and its links. |
+| Name                  | Type                   | Required | Description                                                                                             |
+| --------------------- | ---------------------- | -------- | ------------------------------------------------------------------------------------------------------- |
+| `title`               | string                 | no       | Defaults to `Untitled folder`.                                                                          |
+| `parent_directory_id` | integer                | no       | Containing folder. Omit for a root-level folder.                                                        |
+| `encryption_mode`     | `"none"` or `"server"` | no       | Root-level folders only — a child always inherits its parent's, and passing this on a child is refused. |
+| `password`            | string                 | no       | With `encryption_mode: "server"`: use this password as the `?ek=` secret instead of a random token.     |
+| `expires_in_seconds`  | integer                | no       | Auto-expiry for the folder and its links.                                                               |
 
 ```bash
 curl -X POST "{{BASE_URL}}/api/directories" \
@@ -970,12 +977,12 @@ print(resp.json()["url"])
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/directories", {
-  method: "POST",
-  headers: {
-    "Authorization": "Bearer <your-api-key>",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({ title: "Invoices", parent_directory_id: 7 })
+	method: "POST",
+	headers: {
+		Authorization: "Bearer <your-api-key>",
+		"Content-Type": "application/json",
+	},
+	body: JSON.stringify({ title: "Invoices", parent_directory_id: 7 }),
 });
 const folder = await res.json();
 ```
@@ -984,22 +991,22 @@ Response (200 OK):
 
 ```json
 {
-  "id": 12,
-  "slug": "ab12cd",
-  "url": "{{BASE_URL}}/d/ab12cd",
-  "parent_directory_id": 7,
-  "encryption_mode": "server",
-  "encryption_overridden": false,
-  "inherited_from_directory_id": 7,
-  "password_locked": false,
-  "key_check_blob": null,
-  "access_key": "xJ3n…"
+	"id": 12,
+	"slug": "ab12cd",
+	"url": "{{BASE_URL}}/d/ab12cd",
+	"parent_directory_id": 7,
+	"encryption_mode": "server",
+	"encryption_overridden": false,
+	"inherited_from_directory_id": 7,
+	"password_locked": false,
+	"key_check_blob": null,
+	"access_key": "xJ3n…"
 }
 ```
 
 `encryption_overridden: false` means this folder holds no key of its own — it is
-protected by whatever `inherited_from_directory_id` points at. See *Encryption
-inheritance* below.
+protected by whatever `inherited_from_directory_id` points at. See _Encryption
+inheritance_ below.
 
 ### GET /api/directories — Browse and search
 
@@ -1007,14 +1014,14 @@ One endpoint reads the tree. Which read you get is chosen entirely by search
 parameters: browsing a level, walking a subtree, listing every folder you can
 reach, and searching are the same request with different arguments.
 
-| Name | Type | Default | Description |
-| --- | --- | --- | --- |
-| `parent` | integer or `root` | `root` | Which folder to look in. Ignored when `scope=all`. |
-| `scope` | `level` · `subtree` · `all` | `level` | `level` = the direct children of `parent`. `subtree` = everything beneath it, recursively. `all` = every folder you can reach, ignoring `parent`. |
-| `q` | string | — | Case-insensitive substring match over folder titles and file names, applied within `scope`. |
-| `type` | `all` · `directories` · `files` | `all` | Restrict the result to one kind. |
-| `limit` | integer | `500` | Page size, capped at 500. Applied after filtering. |
-| `offset` | integer | `0` | Page offset. |
+| Name     | Type                            | Default | Description                                                                                                                                       |
+| -------- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parent` | integer or `root`               | `root`  | Which folder to look in. Ignored when `scope=all`.                                                                                                |
+| `scope`  | `level` · `subtree` · `all`     | `level` | `level` = the direct children of `parent`. `subtree` = everything beneath it, recursively. `all` = every folder you can reach, ignoring `parent`. |
+| `q`      | string                          | —       | Case-insensitive substring match over folder titles and file names, applied within `scope`.                                                       |
+| `type`   | `all` · `directories` · `files` | `all`   | Restrict the result to one kind.                                                                                                                  |
+| `limit`  | integer                         | `500`   | Page size, capped at 500. Applied after filtering.                                                                                                |
+| `offset` | integer                         | `0`     | Page offset.                                                                                                                                      |
 
 `scope=level` with no `q` is the plain browse call, and is still one level at a
 time — there is no recursive dump of the whole tree at the default scope.
@@ -1049,9 +1056,13 @@ print([f["original_filename"] for f in data["files"]])
 ```
 
 ```javascript
-const params = new URLSearchParams({ parent: "7", scope: "subtree", q: "invoice" });
+const params = new URLSearchParams({
+	parent: "7",
+	scope: "subtree",
+	q: "invoice",
+});
 const res = await fetch(`{{BASE_URL}}/api/directories?${params}`, {
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 const { directories, files, total } = await res.json();
 ```
@@ -1060,20 +1071,32 @@ Response (200 OK):
 
 ```json
 {
-  "directory": { "id": 7, "title": "Projects", "...": "…" },
-  "breadcrumbs": [{ "id": 3, "title": "Work" }, { "id": 7, "title": "Projects" }],
-  "directories": [{ "id": 12, "title": "Invoices", "path": ["Work", "Projects"], "...": "…" }],
-  "files": [{ "id": 1, "original_filename": "invoice.pdf", "path": ["Work", "Projects"], "...": "…" }],
-  "scope": "subtree",
-  "query": "invoice",
-  "total": { "directories": 1, "files": 1 },
-  "limit": 500,
-  "offset": 0
+	"directory": { "id": 7, "title": "Projects", "...": "…" },
+	"breadcrumbs": [
+		{ "id": 3, "title": "Work" },
+		{ "id": 7, "title": "Projects" }
+	],
+	"directories": [
+		{ "id": 12, "title": "Invoices", "path": ["Work", "Projects"], "...": "…" }
+	],
+	"files": [
+		{
+			"id": 1,
+			"original_filename": "invoice.pdf",
+			"path": ["Work", "Projects"],
+			"...": "…"
+		}
+	],
+	"scope": "subtree",
+	"query": "invoice",
+	"total": { "directories": 1, "files": 1 },
+	"limit": 500,
+	"offset": 0
 }
 ```
 
 `directory` and `breadcrumbs` are `null` and `[]` at the root and whenever
-`scope=all`. `total` counts the matches *before* paging, so a client can tell
+`scope=all`. `total` counts the matches _before_ paging, so a client can tell
 that more remain. Each row carries `path` — the folder chain it was found at —
 whenever the response is a search or a wider-than-one-level scope; a plain level
 browse omits it, since every row is by definition in the folder you asked for.
@@ -1085,9 +1108,9 @@ A session cookie works here, as does an OAuth access token carrying the
 
 Body — send either or both:
 
-| Name | Type | Description |
-| --- | --- | --- |
-| `title` | string | New folder name. |
+| Name           | Type    | Description                                                                                                                                  |
+| -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`        | string  | New folder name.                                                                                                                             |
 | `gallery_view` | boolean | Render the folder's public page as a gallery of poster tiles with inline players, rather than a file list. Cosmetic only — it gates nothing. |
 
 ```bash
@@ -1104,9 +1127,9 @@ visitor navigates deeper into the shared subtree.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `parent_directory_id` | integer or null | yes | New parent, or `null` for the root. |
+| Name                  | Type            | Required | Description                         |
+| --------------------- | --------------- | -------- | ----------------------------------- |
+| `parent_directory_id` | integer or null | yes      | New parent, or `null` for the root. |
 
 Refused if the target is the folder itself or one of its own descendants, or if
 the move would push any part of the subtree past 10 levels. A moved folder keeps
@@ -1131,9 +1154,9 @@ source folder and on the destination.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `parent_directory_id` | integer or null | no | New parent; omit or `null` for the root. |
+| Name                  | Type            | Required | Description                              |
+| --------------------- | --------------- | -------- | ---------------------------------------- |
+| `parent_directory_id` | integer or null | no       | New parent; omit or `null` for the root. |
 
 Refused if the destination is the folder itself or one of its own descendants
 (`400`), if the copy would push any part of the subtree past 10 levels (`400`),
@@ -1202,13 +1225,13 @@ curl -X DELETE "{{BASE_URL}}/api/directories/12" \
 
 Public. Returns one level of a shared folder: its metadata, its subfolders, and
 its files. Metadata is readable without a key, exactly as it always has been —
-`?ek=` gates the *bytes*, on `/raw` and `/zip`.
+`?ek=` gates the _bytes_, on `/raw` and `/zip`.
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `dir` | integer | no | Walk into a descendant of the link's folder. Anything outside that subtree answers 404 — a link must not confirm what exists elsewhere. |
+| Name  | Type    | Required | Description                                                                                                                             |
+| ----- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `dir` | integer | no       | Walk into a descendant of the link's folder. Anything outside that subtree answers 404 — a link must not confirm what exists elsewhere. |
 
 ```bash
 curl "{{BASE_URL}}/api/d/xy99zz/info"
@@ -1219,34 +1242,39 @@ Response (200 OK), abridged:
 
 ```json
 {
-  "id": 12,
-  "entry_id": 7,
-  "title": "Invoices",
-  "breadcrumbs": [{ "id": 7, "title": "Projects" }, { "id": 12, "title": "Invoices" }],
-  "encryption_mode": "server",
-  "password_locked": false,
-  "key_scope": "dir:7",
-  "gallery_view": false,
-  "directories": [{ "id": 15, "title": "2025", "key_scope": "dir:15", "...": "…" }],
-  "files": [
-    {
-      "slug": "aa11bb",
-      "filename": "march.pdf",
-      "size_bytes": 20480,
-      "content_type": "application/pdf",
-      "encryption_mode": "server",
-      "key_scope": "dir:7",
-      "previewable": true
-    }
-  ],
-  "file_count": 1,
-  "total_bytes": 20480,
-  "uploader": null,
-  "already_saved": false
+	"id": 12,
+	"entry_id": 7,
+	"title": "Invoices",
+	"breadcrumbs": [
+		{ "id": 7, "title": "Projects" },
+		{ "id": 12, "title": "Invoices" }
+	],
+	"encryption_mode": "server",
+	"password_locked": false,
+	"key_scope": "dir:7",
+	"gallery_view": false,
+	"directories": [
+		{ "id": 15, "title": "2025", "key_scope": "dir:15", "...": "…" }
+	],
+	"files": [
+		{
+			"slug": "aa11bb",
+			"filename": "march.pdf",
+			"size_bytes": 20480,
+			"content_type": "application/pdf",
+			"encryption_mode": "server",
+			"key_scope": "dir:7",
+			"previewable": true
+		}
+	],
+	"file_count": 1,
+	"total_bytes": 20480,
+	"uploader": null,
+	"already_saved": false
 }
 ```
 
-`key_scope` names *which* secret opens a node (`dir:7`, `file:34`). A shared
+`key_scope` names _which_ secret opens a node (`dir:7`, `file:34`). A shared
 subtree can contain folders that broke away with keys of their own, so "the
 folder's key" is no longer a single thing — hold a map keyed by scope.
 
@@ -1260,10 +1288,10 @@ out whether it holds the right secret before offering to open something.
 
 Body:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `ek` | string | yes | The key or password to check. |
-| `dir` | integer | no | Which node under the link, same bounds as `/info`. |
+| Name  | Type    | Required | Description                                        |
+| ----- | ------- | -------- | -------------------------------------------------- |
+| `ek`  | string  | yes      | The key or password to check.                      |
+| `dir` | integer | no       | Which node under the link, same bounds as `/info`. |
 
 ```bash
 curl -X POST "{{BASE_URL}}/api/d/xy99zz/unlock" \
@@ -1278,7 +1306,7 @@ Response (200 OK):
 ```
 
 A wrong secret answers 401. Password-locked nodes are rate-limited per slug and
-answer 429 once the slug is locked out — see *Password locks* below.
+answer 429 once the slug is locked out — see _Password locks_ below.
 
 ### GET /api/d/{slug}/zip — Download folder as ZIP
 
@@ -1288,10 +1316,10 @@ the access key. Note that a folder's public URL resolves via its
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `ek` | string | no | Required for server-encrypted folders. |
-| `dir` | integer | no | Zip a descendant of the link's folder instead, on that node's own key. |
+| Name  | Type    | Required | Description                                                            |
+| ----- | ------- | -------- | ---------------------------------------------------------------------- |
+| `ek`  | string  | no       | Required for server-encrypted folders.                                 |
+| `dir` | integer | no       | Zip a descendant of the link's folder instead, on that node's own key. |
 
 The archive recurses, with folder structure preserved, but only as far as the
 presented key reaches: plaintext descendants are included, and a subfolder that
@@ -1330,11 +1358,11 @@ endpoint.
 
 Form fields:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `file` | file | yes | The file binary. |
-| `original_filename` | string | yes | Filename to display to the owner. |
-| `declared_size` | integer | no | Declared file size in bytes (used for the quota pre-check). |
+| Name                | Type    | Required | Description                                                 |
+| ------------------- | ------- | -------- | ----------------------------------------------------------- |
+| `file`              | file    | yes      | The file binary.                                            |
+| `original_filename` | string  | yes      | Filename to display to the owner.                           |
+| `declared_size`     | integer | no       | Declared file size in bytes (used for the quota pre-check). |
 
 ```bash
 curl -X POST "{{BASE_URL}}/api/dropbox/<dropbox-slug>" \
@@ -1358,8 +1386,8 @@ form.append("file", createReadStream("document.pdf"));
 form.append("original_filename", "document.pdf");
 
 await fetch("{{BASE_URL}}/api/dropbox/<dropbox-slug>", {
-  method: "POST",
-  body: form,
+	method: "POST",
+	body: form,
 });
 ```
 
@@ -1388,13 +1416,13 @@ instead.
 
 All of these need a session (or API key) and CSRF on writes:
 
-| Route | Purpose |
-| --- | --- |
-| `POST /api/dropbox-links` | Create. Body: `unlimited`, `name`, `password`, `target_directory_id`, optional `expires_in_seconds`. |
-| `GET /api/dropbox-links` | Your boxes with `upload_count`, `bytes_received`, `last_used_at`, and the shareable `url`. |
-| `GET /api/dropbox-links/{id}/uploads?limit=100` | What a box received: filename, size, uploader IP, time. |
-| `PATCH /api/dropbox-links/{id}` | `name`, `active` (pause/resume), `password`. |
-| `DELETE /api/dropbox-links/by-id/{id}` | Delete the box and its receive log. Received files are kept. |
+| Route                                           | Purpose                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `POST /api/dropbox-links`                       | Create. Body: `unlimited`, `name`, `password`, `target_directory_id`, optional `expires_in_seconds`. |
+| `GET /api/dropbox-links`                        | Your boxes with `upload_count`, `bytes_received`, `last_used_at`, and the shareable `url`.           |
+| `GET /api/dropbox-links/{id}/uploads?limit=100` | What a box received: filename, size, uploader IP, time.                                              |
+| `PATCH /api/dropbox-links/{id}`                 | `name`, `active` (pause/resume), `password`.                                                         |
+| `DELETE /api/dropbox-links/by-id/{id}`          | Delete the box and its receive log. Received files are kept.                                         |
 
 The `dropbox.received` webhook payload gains `dropbox_id` and `dropbox_name`.
 
@@ -1420,7 +1448,7 @@ print(me["username"], me["used_bytes"], "/", me["quota_bytes"])
 
 ```javascript
 const res = await fetch("{{BASE_URL}}/api/account/me", {
-  headers: { "Authorization": "Bearer <your-api-key>" }
+	headers: { Authorization: "Bearer <your-api-key>" },
 });
 console.log(await res.json());
 ```
@@ -1429,25 +1457,25 @@ Response (200 OK):
 
 ```json
 {
-  "id": 5,
-  "username": "alice",
-  "role": "user",
-  "email": "alice@example.com",
-  "has_avatar": false,
-  "used_bytes": 204800,
-  "quota_bytes": 5368709120,
-  "can_upload": true,
-  "can_upload_client_encrypted": true,
-  "can_delete": true,
-  "can_use_api_keys": true,
-  "can_regenerate_links": true,
-  "can_delete_links": true,
-  "can_create_directories": true,
-  "can_manage_lifecycle": false,
-  "can_use_torrents": false,
-  "can_watch_media": true,
-  "require_mfa": false,
-  "require_passkey": false
+	"id": 5,
+	"username": "alice",
+	"role": "user",
+	"email": "alice@example.com",
+	"has_avatar": false,
+	"used_bytes": 204800,
+	"quota_bytes": 5368709120,
+	"can_upload": true,
+	"can_upload_client_encrypted": true,
+	"can_delete": true,
+	"can_use_api_keys": true,
+	"can_regenerate_links": true,
+	"can_delete_links": true,
+	"can_create_directories": true,
+	"can_manage_lifecycle": false,
+	"can_use_torrents": false,
+	"can_watch_media": true,
+	"require_mfa": false,
+	"require_passkey": false
 }
 ```
 
@@ -1476,23 +1504,23 @@ Response (200 OK):
 
 ```json
 {
-  "collections": [
-    {
-      "slug": "P7A0vMFIe4Qarqe2t4dLsw",
-      "directory_id": 1,
-      "title": "Test Season 1",
-      "overview": "A test season.",
-      "kind": "series",
-      "visibility": "restricted",
-      "entry_count": 2,
-      "total_duration_seconds": 7,
-      "published_at": "2026-07-30T19:24:40.742Z",
-      "uploader": { "username": "tester" },
-      "has_poster": true,
-      "can_curate": true
-    }
-  ],
-  "viewer": { "username": "tester", "can_watch_media": true }
+	"collections": [
+		{
+			"slug": "P7A0vMFIe4Qarqe2t4dLsw",
+			"directory_id": 1,
+			"title": "Test Season 1",
+			"overview": "A test season.",
+			"kind": "series",
+			"visibility": "restricted",
+			"entry_count": 2,
+			"total_duration_seconds": 7,
+			"published_at": "2026-07-30T19:24:40.742Z",
+			"uploader": { "username": "tester" },
+			"has_poster": true,
+			"can_curate": true
+		}
+	],
+	"viewer": { "username": "tester", "can_watch_media": true }
 }
 ```
 
@@ -1504,21 +1532,21 @@ slugs.
 
 ```json
 {
-  "entries": [
-    {
-      "file_id": 1,
-      "title": "ep1.mp4",
-      "content_type": "video/mp4",
-      "size_bytes": 18424,
-      "kind": "video",
-      "duration_seconds": 4,
-      "width": 320,
-      "height": 240,
-      "client_encrypted": false,
-      "seekable": true,
-      "archived": false
-    }
-  ]
+	"entries": [
+		{
+			"file_id": 1,
+			"title": "ep1.mp4",
+			"content_type": "video/mp4",
+			"size_bytes": 18424,
+			"kind": "video",
+			"duration_seconds": 4,
+			"width": 320,
+			"height": 240,
+			"client_encrypted": false,
+			"seekable": true,
+			"archived": false
+		}
+	]
 }
 ```
 
@@ -1532,12 +1560,12 @@ be played in the browser that holds the key — never by an external player.
 Session + CSRF, owner or master. Publishing probes each title for runtime and
 resolution, so the first call on a large folder takes a moment.
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `visibility` | string | no | `public` or `restricted` (default). |
-| `kind` | string | no | `series` (episode list) or `movie` (single title). |
-| `overview` | string | no | Description, max 2000 chars. `null` clears it. |
-| `poster_file_id` | integer | no | A file in this folder to use as cover art. |
+| Name             | Type    | Required | Description                                        |
+| ---------------- | ------- | -------- | -------------------------------------------------- |
+| `visibility`     | string  | no       | `public` or `restricted` (default).                |
+| `kind`           | string  | no       | `series` (episode list) or `movie` (single title). |
+| `overview`       | string  | no       | Description, max 2000 chars. `null` clears it.     |
+| `poster_file_id` | integer | no       | A file in this folder to use as cover art.         |
 
 ```bash
 curl -X PUT "{{BASE_URL}}/api/media/library/1" \
@@ -1553,13 +1581,13 @@ stop working immediately — nothing outside a published folder is streamable.
 Session + CSRF. Pass exactly one of `file_id` (plays that one title) or
 `directory_id` (plays every title in the collection, via the m3u playlist).
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `file_id` | integer | one of | Title to scope the key to. |
-| `directory_id` | integer | one of | Collection to scope the key to. |
-| `ttl_seconds` | integer | no | Lifetime, clamped to 60s–30d. Default 12h. |
-| `label` | string | no | Shown in your key list. |
-| `bind_ip` | boolean | no | Pin the key to the requesting address. |
+| Name           | Type    | Required | Description                                |
+| -------------- | ------- | -------- | ------------------------------------------ |
+| `file_id`      | integer | one of   | Title to scope the key to.                 |
+| `directory_id` | integer | one of   | Collection to scope the key to.            |
+| `ttl_seconds`  | integer | no       | Lifetime, clamped to 60s–30d. Default 12h. |
+| `label`        | string  | no       | Shown in your key list.                    |
+| `bind_ip`      | boolean | no       | Pin the key to the requesting address.     |
 
 ```bash
 curl -X POST "{{BASE_URL}}/api/media/playkeys" \
@@ -1571,16 +1599,16 @@ Response (201 Created) — `key` and `url` are shown **once**:
 
 ```json
 {
-  "id": 1,
-  "scope": "file",
-  "file_id": 1,
-  "directory_id": null,
-  "label": "laptop mpv",
-  "bound_ip": null,
-  "expires_at": "2026-07-30T20:24:52.483Z",
-  "key": "ZmSI21zVks9PKV8SW2xtMOEJ...",
-  "url": "{{BASE_URL}}/api/media/stream/1?k=ZmSI21zVks9PKV8SW2xtMOEJ...",
-  "mpv_command": "mpv \"{{BASE_URL}}/api/media/stream/1?k=ZmSI21zVks9PKV8SW2xtMOEJ...\""
+	"id": 1,
+	"scope": "file",
+	"file_id": 1,
+	"directory_id": null,
+	"label": "laptop mpv",
+	"bound_ip": null,
+	"expires_at": "2026-07-30T20:24:52.483Z",
+	"key": "ZmSI21zVks9PKV8SW2xtMOEJ...",
+	"url": "{{BASE_URL}}/api/media/stream/1?k=ZmSI21zVks9PKV8SW2xtMOEJ...",
+	"mpv_command": "mpv \"{{BASE_URL}}/api/media/stream/1?k=ZmSI21zVks9PKV8SW2xtMOEJ...\""
 }
 ```
 
@@ -1631,13 +1659,13 @@ Cluster-wide streaming and node linking live on the **Cluster** page.
 
 ```json
 {
-  "type": "event",
-  "id": 1421,
-  "ts": "2026-06-29T12:00:00+00:00",
-  "action": "file.uploaded",
-  "actor": "alice",
-  "target": "file:42",
-  "ip": "203.0.113.7"
+	"type": "event",
+	"id": 1421,
+	"ts": "2026-06-29T12:00:00+00:00",
+	"action": "file.uploaded",
+	"actor": "alice",
+	"target": "file:42",
+	"ip": "203.0.113.7"
 }
 ```
 
@@ -1657,9 +1685,9 @@ missing or invalid.
 
 Query parameters:
 
-| Name | Type | Required | Description |
-| --- | --- | --- | --- |
-| `after` | integer | no | Replay buffered events with a higher id before streaming live ones. |
+| Name    | Type    | Required | Description                                                         |
+| ------- | ------- | -------- | ------------------------------------------------------------------- |
+| `after` | integer | no       | Replay buffered events with a higher id before streaming live ones. |
 
 ```bash
 # WebSockets aren't curl-friendly; use websocat with your session cookie:
@@ -1684,8 +1712,8 @@ asyncio.run(main())
 ```javascript
 const ws = new WebSocket("{{WS_BASE_URL}}/api/ws/events");
 ws.onmessage = (m) => {
-  const evt = JSON.parse(m.data);
-  if (evt.type === "event") console.log(evt.action, evt.actor);
+	const evt = JSON.parse(m.data);
+	if (evt.type === "event") console.log(evt.action, evt.actor);
 };
 ```
 
@@ -1742,7 +1770,7 @@ existed in server memory for the duration of the sealing request.
 ### Encryption inheritance
 
 A folder or file with `encryption_overridden: false` holds no key of its own.
-Its *effective* encryption is whatever the nearest ancestor with
+Its _effective_ encryption is whatever the nearest ancestor with
 `encryption_overridden: true` has, and `inherited_from_directory_id` names that
 ancestor. A root-level folder is always its own break point — there is nothing
 above it to inherit from.
@@ -1770,7 +1798,7 @@ default. `PUT /api/files/{id}/access` and `PUT /api/directories/{id}/access` let
 you replace it with a chosen password, and `password_locked: true` on the public
 metadata says so.
 
-Because a human password *is* guessable over the network, every public check of
+Because a human password _is_ guessable over the network, every public check of
 a password-locked secret is rate-limited **per link slug** — not per IP, which a
 distributed guesser would sail straight past. After a handful of wrong guesses
 the slug answers 429 for a while, including to the correct password. A missing
@@ -1802,14 +1830,14 @@ All error responses use JSON with a `detail` field:
 { "detail": "not found" }
 ```
 
-| Status | Meaning | Common cause |
-| --- | --- | --- |
-| 400 | Bad request | Invalid body, missing required field, or value out of range. |
-| 401 | Unauthorized | Missing or invalid API key / session. Check your `Authorization` header. |
-| 403 | Forbidden | Your account lacks the required permission, or you don't own the resource. |
-| 404 | Not found | Unknown slug, expired link, exhausted download count, or deleted file. |
-| 409 | Conflict | Duplicate save — you already saved this file, or you own it. |
-| 413 | Payload too large | File exceeds your remaining quota or the per-file size cap. |
-| 422 | Unprocessable | Request validation failed — check field types and constraints. |
-| 429 | Too many requests | Rate limit hit. Back off and retry after a short delay. |
-| 500 | Server error | Unexpected internal error. Contact the admin. |
+| Status | Meaning           | Common cause                                                               |
+| ------ | ----------------- | -------------------------------------------------------------------------- |
+| 400    | Bad request       | Invalid body, missing required field, or value out of range.               |
+| 401    | Unauthorized      | Missing or invalid API key / session. Check your `Authorization` header.   |
+| 403    | Forbidden         | Your account lacks the required permission, or you don't own the resource. |
+| 404    | Not found         | Unknown slug, expired link, exhausted download count, or deleted file.     |
+| 409    | Conflict          | Duplicate save — you already saved this file, or you own it.               |
+| 413    | Payload too large | File exceeds your remaining quota or the per-file size cap.                |
+| 422    | Unprocessable     | Request validation failed — check field types and constraints.             |
+| 429    | Too many requests | Rate limit hit. Back off and retry after a short delay.                    |
+| 500    | Server error      | Unexpected internal error. Contact the admin.                              |

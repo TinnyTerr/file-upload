@@ -1,6 +1,6 @@
-import {UploadCloud} from "lucide-react";
-import {useNavigate} from "react-router-dom";
-import {Button} from "../../../components/ui/button";
+import { UploadCloud } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "../../../components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -8,8 +8,8 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "../../../components/ui/dropdown-menu";
-import {useUpload} from "../hooks/useUpload";
-import {UploadQueue} from "./UploadQueue";
+import { useUpload } from "../hooks/useUpload";
+import { UploadQueue } from "./UploadQueue";
 
 const ACTIVE_STATUSES = new Set([
 	"queued",

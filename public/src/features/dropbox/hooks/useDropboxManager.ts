@@ -1,7 +1,7 @@
-import {useCallback, useEffect, useState} from "react";
-import {toast} from "sonner";
-import {ApiError, errorMessage} from "../../../config/api";
-import {type DropboxLink, dropboxService} from "../services/dropboxService";
+import { useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import { ApiError, errorMessage } from "../../../config/api";
+import { type DropboxLink, dropboxService } from "../services/dropboxService";
 
 const STORAGE_KEY = "fu_active_dropbox";
 

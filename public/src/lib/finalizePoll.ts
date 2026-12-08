@@ -1,4 +1,4 @@
-import {ApiError} from "../config/api";
+import { ApiError } from "../config/api";
 
 /**
  * Poll a chunked upload's finalize until the server hands back a result.

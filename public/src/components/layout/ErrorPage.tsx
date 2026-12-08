@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import {cn} from "../../lib/cn";
+import { cn } from "../../lib/cn";
 
 /**
  * The one full-page error surface: a big status code, a line of explanation

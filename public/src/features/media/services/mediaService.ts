@@ -1,5 +1,12 @@
-import {api} from "../../../config/api";
-import type {MediaCollection, MediaLibrary, MintedPlayKey, MintPlayKeyInput, PlayKey, PublishInput,} from "../types";
+import { api } from "../../../config/api";
+import type {
+	MediaCollection,
+	MediaLibrary,
+	MintedPlayKey,
+	MintPlayKeyInput,
+	PlayKey,
+	PublishInput,
+} from "../types";
 
 /** Stream and poster URLs are plain hrefs handed to <video>/<img>, not fetched
  * through the typed client — the browser needs a URL it can range-request with

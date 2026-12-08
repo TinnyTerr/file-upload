@@ -1,8 +1,8 @@
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {clusterService} from "../services/clusterService";
-import type {NewClusterNode} from "../types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { clusterService } from "../services/clusterService";
+import type { NewClusterNode } from "../types";
 
 const NODES_QUERY = ["cluster", "nodes"] as const;
 const SELF_QUERY = ["cluster", "self"] as const;

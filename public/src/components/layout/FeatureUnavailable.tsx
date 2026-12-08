@@ -1,5 +1,5 @@
 import { Construction } from "lucide-react";
-import {EmptyState} from "../ui/empty-state";
+import { EmptyState } from "../ui/empty-state";
 
 /** Shown in place of a page/route whose backend routes aren't ported to the Bun server yet. */
 export function FeatureUnavailable({ label }: { label: string }) {

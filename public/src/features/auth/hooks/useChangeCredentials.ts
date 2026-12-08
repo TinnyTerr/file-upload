@@ -1,9 +1,9 @@
-import {useState} from "react";
-import {useNavigate} from "react-router-dom";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {accountService} from "../../account/services/accountService";
-import {useAuth} from "./auth";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { accountService } from "../../account/services/accountService";
+import { useAuth } from "./auth";
 
 const MIN_PASSWORD = 12;
 

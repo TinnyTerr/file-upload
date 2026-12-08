@@ -1,6 +1,6 @@
-import {api, apiPath} from "../../../config/api";
-import type {UploaderInfo} from "../../download/services/publicService";
-import type {EncryptionMode} from "../../files/types";
+import { api, apiPath } from "../../../config/api";
+import type { UploaderInfo } from "../../download/services/publicService";
+import type { EncryptionMode } from "../../files/types";
 
 /**
  * `key_scope` names *which* secret opens a node — `dir:12` or `file:34`.

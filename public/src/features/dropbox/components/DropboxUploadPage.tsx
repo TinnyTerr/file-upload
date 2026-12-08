@@ -1,16 +1,22 @@
-import {useQuery} from "@tanstack/react-query";
-import {CheckCircle2, FileIcon, FileWarning, Inbox, UploadCloud,} from "lucide-react";
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent} from "../../../components/ui/card";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {Input} from "../../../components/ui/input";
-import {Progress} from "../../../components/ui/progress";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {ApiError} from "../../../config/api";
-import {Dropzone} from "../../files/components/Dropzone";
-import {formatBytes} from "../../../lib/bytes";
-import {dropboxService, passwordFromHash} from "../services/dropboxService";
+import { useQuery } from "@tanstack/react-query";
+import {
+	CheckCircle2,
+	FileIcon,
+	FileWarning,
+	Inbox,
+	UploadCloud,
+} from "lucide-react";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
+import { Card, CardContent } from "../../../components/ui/card";
+import { EmptyState } from "../../../components/ui/empty-state";
+import { Input } from "../../../components/ui/input";
+import { Progress } from "../../../components/ui/progress";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { ApiError } from "../../../config/api";
+import { formatBytes } from "../../../lib/bytes";
+import { Dropzone } from "../../files/components/Dropzone";
+import { dropboxService, passwordFromHash } from "../services/dropboxService";
 
 const fileIds = new WeakMap<File, number>();
 let nextFileId = 0;

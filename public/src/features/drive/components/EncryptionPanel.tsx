@@ -8,10 +8,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {Button} from "../../../components/ui/button";
-import {CopyButton} from "../../../components/ui/copy-button";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
+import { Button } from "../../../components/ui/button";
+import { CopyButton } from "../../../components/ui/copy-button";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
 import {
 	Select,
 	SelectContent,
@@ -25,10 +25,10 @@ import {
 	SheetDescription,
 	SheetTitle,
 } from "../../../components/ui/sheet";
-import {useAuth} from "../../auth/hooks/auth";
-import {EncryptionBadge} from "../../files/lib/fileMeta";
-import type {EncryptionMode} from "../../files/types";
-import {bytesToBase64Url, randomKey} from "../../../lib/base64url";
+import { bytesToBase64Url, randomKey } from "../../../lib/base64url";
+import { useAuth } from "../../auth/hooks/auth";
+import { EncryptionBadge } from "../../files/lib/fileMeta";
+import type { EncryptionMode } from "../../files/types";
 import { useDriveChildren } from "../hooks/useDrive";
 import { useE2EConversion, useEncryption } from "../hooks/useEncryption";
 import { type KeyRef, useRevealedKeys } from "../hooks/useRevealedKeys";

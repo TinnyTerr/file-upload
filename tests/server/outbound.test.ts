@@ -11,7 +11,11 @@ import { present } from "../../server/src/present.ts";
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { queryBackendLogs } from "../../server/src/logging.ts";
-import { beginOutbound, fetchLogged, redactUrl } from "../../server/src/outbound.ts";
+import {
+	beginOutbound,
+	fetchLogged,
+	redactUrl,
+} from "../../server/src/outbound.ts";
 
 const realFetch = globalThis.fetch;
 

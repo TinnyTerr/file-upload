@@ -1,9 +1,9 @@
-import {useMutation, useQueryClient} from "@tanstack/react-query";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {driveKeys} from "../../drive/hooks/queryKeys";
-import {filesService} from "../services/filesService";
-import {filesKeys} from "./queryKeys";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { driveKeys } from "../../drive/hooks/queryKeys";
+import { filesService } from "../services/filesService";
+import { filesKeys } from "./queryKeys";
 
 export function useRemoteUpload() {
 	const qc = useQueryClient();

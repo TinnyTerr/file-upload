@@ -1,5 +1,5 @@
-import {api} from "../../../config/api";
-import type {DriveChildren, DriveLocation, DriveSearchScope} from "../types";
+import { api } from "../../../config/api";
+import type { DriveChildren, DriveLocation, DriveSearchScope } from "../types";
 
 /**
  * The tree is read through a single endpoint (`GET /directories`); which read

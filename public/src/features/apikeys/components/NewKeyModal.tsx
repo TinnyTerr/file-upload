@@ -1,6 +1,6 @@
-import {AlertTriangle} from "lucide-react";
-import {Button} from "../../../components/ui/button";
-import {CopyButton} from "../../../components/ui/copy-button";
+import { AlertTriangle } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { CopyButton } from "../../../components/ui/copy-button";
 import {
 	Dialog,
 	DialogContent,
@@ -9,7 +9,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "../../../components/ui/dialog";
-import type {NewApiKey} from "../types";
+import type { NewApiKey } from "../types";
 
 /** Shows a freshly-created API key exactly once. */
 export function NewKeyModal({

@@ -1,5 +1,5 @@
-import {api} from "../../../config/api";
-import type {AdminApiKey, ApiKey, NewApiKey} from "../types";
+import { api } from "../../../config/api";
+import type { AdminApiKey, ApiKey, NewApiKey } from "../types";
 
 export const keysService = {
 	list: () => api.get<{ keys: ApiKey[] }>("/keys/").then((r) => r.keys),

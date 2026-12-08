@@ -1,8 +1,8 @@
-import {useMutation, useQueryClient} from "@tanstack/react-query";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {filesService} from "../services/filesService";
-import {filesKeys} from "./queryKeys";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { filesService } from "../services/filesService";
+import { filesKeys } from "./queryKeys";
 
 export function useLinks() {
 	const qc = useQueryClient();

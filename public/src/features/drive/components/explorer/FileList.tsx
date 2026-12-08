@@ -1,19 +1,25 @@
-import {useVirtualizer} from "@tanstack/react-virtual";
-import {Inbox, Search} from "lucide-react";
-import {useCallback, useLayoutEffect, useMemo, useRef, useState} from "react";
-import {ContextMenu} from "../../../../components/ui/context-menu";
-import {EmptyState} from "../../../../components/ui/empty-state";
-import {Skeleton} from "../../../../components/ui/skeleton";
-import {cn} from "../../../../lib/cn";
-import {useDropTarget} from "../../hooks/useDropTarget";
-import {useExplorer} from "../../hooks/useExplorer";
-import type {ViewMode} from "../../hooks/useExplorerPrefs";
-import {useMarquee} from "../../hooks/useMarquee";
-import {columnWidth, visibleColumns} from "../../lib/columns";
-import {DRIVE_DRAG_TYPE, type DriveItem, itemKey, itemName, serializeDrag,} from "../../lib/items";
-import {ColumnHeaderRow} from "./ColumnHeader";
-import {ItemRow} from "./ItemRow";
-import {ItemTile} from "./ItemTile";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { Inbox, Search } from "lucide-react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ContextMenu } from "../../../../components/ui/context-menu";
+import { EmptyState } from "../../../../components/ui/empty-state";
+import { Skeleton } from "../../../../components/ui/skeleton";
+import { cn } from "../../../../lib/cn";
+import { useDropTarget } from "../../hooks/useDropTarget";
+import { useExplorer } from "../../hooks/useExplorer";
+import type { ViewMode } from "../../hooks/useExplorerPrefs";
+import { useMarquee } from "../../hooks/useMarquee";
+import { columnWidth, visibleColumns } from "../../lib/columns";
+import {
+	DRIVE_DRAG_TYPE,
+	type DriveItem,
+	itemKey,
+	itemName,
+	serializeDrag,
+} from "../../lib/items";
+import { ColumnHeaderRow } from "./ColumnHeader";
+import { ItemRow } from "./ItemRow";
+import { ItemTile } from "./ItemTile";
 
 /**
  * Per view: the narrowest a tile may be (0 = one item per row) and a first

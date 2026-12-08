@@ -1,14 +1,28 @@
-import {Code2, ExternalLink, FileText, KeyRound, Link2, ShieldAlert, ShieldCheck,} from "lucide-react";
-import {useMemo} from "react";
-import {Badge} from "../../../components/ui/badge";
-import {Button} from "../../../components/ui/button";
-import {CopyButton} from "../../../components/ui/copy-button";
-import {Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,} from "../../../components/ui/dialog";
-import {QRCode} from "../../../components/ui/qr-code";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {asHtml, asMarkdown} from "../../../lib/copy";
-import {shareUrl} from "../lib/shareUrl";
-import {type EncryptionMode, isKeyHeldByUser} from "../types";
+import {
+	Code2,
+	ExternalLink,
+	FileText,
+	KeyRound,
+	Link2,
+	ShieldAlert,
+	ShieldCheck,
+} from "lucide-react";
+import { useMemo } from "react";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
+import { CopyButton } from "../../../components/ui/copy-button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "../../../components/ui/dialog";
+import { QRCode } from "../../../components/ui/qr-code";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { asHtml, asMarkdown } from "../../../lib/copy";
+import { shareUrl } from "../lib/shareUrl";
+import { type EncryptionMode, isKeyHeldByUser } from "../types";
 
 export interface ShareEntry {
 	filename: string;

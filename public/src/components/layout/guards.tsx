@@ -1,7 +1,12 @@
-import {Navigate, Outlet, useLocation, useSearchParams,} from "react-router-dom";
-import {useAuth} from "../../features/auth/hooks/auth";
-import {safeInternalPath} from "../../lib/redirect";
-import {FullPageSpinner} from "./FullPageSpinner";
+import {
+	Navigate,
+	Outlet,
+	useLocation,
+	useSearchParams,
+} from "react-router-dom";
+import { useAuth } from "../../features/auth/hooks/auth";
+import { safeInternalPath } from "../../lib/redirect";
+import { FullPageSpinner } from "./FullPageSpinner";
 
 export const MFA_SETUP_PATH = "/account/mfa-setup";
 
@@ -49,7 +54,7 @@ export function RequireMaster() {
 export function RequirePermission({
 	flag,
 }: {
-    flag: import("../../config/permissions").PermissionFlag;
+	flag: import("../../config/permissions").PermissionFlag;
 }) {
 	const { user, isLoading, can } = useAuth();
 	if (isLoading) return <FullPageSpinner />;

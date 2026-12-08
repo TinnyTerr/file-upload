@@ -1,6 +1,6 @@
-import type {LucideIcon} from "lucide-react";
-import type {ReactNode} from "react";
-import {usePageTitle} from "../../lib/usePageTitle";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { usePageTitle } from "../../lib/usePageTitle";
 
 export interface PageHeaderProps {
 	title: string;

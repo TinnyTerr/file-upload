@@ -1,13 +1,19 @@
-import {ShieldCheck, Trash2} from "lucide-react";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {ListRow} from "../../../components/ui/list-row";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {formatDate, relativeTime} from "../../../lib/time";
-import {useDialogs} from "../../../providers/DialogProvider";
-import {useOauthAuthorizations} from "../hooks/useOauthApps";
+import { ShieldCheck, Trash2 } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../../../components/ui/card";
+import { EmptyState } from "../../../components/ui/empty-state";
+import { ListRow } from "../../../components/ui/list-row";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { formatDate, relativeTime } from "../../../lib/time";
+import { useDialogs } from "../../../providers/DialogProvider";
+import { useOauthAuthorizations } from "../hooks/useOauthApps";
 
 /** The consenting side: apps this user has granted access to, and the button
  * that takes it away. */

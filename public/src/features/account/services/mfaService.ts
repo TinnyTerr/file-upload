@@ -1,5 +1,5 @@
-import {api, ApiError} from "../../../config/api";
-import {authClient} from "../../../lib/authClient";
+import { ApiError, api } from "../../../config/api";
+import { authClient } from "../../../lib/authClient";
 
 export interface MfaCredential {
 	id: string;

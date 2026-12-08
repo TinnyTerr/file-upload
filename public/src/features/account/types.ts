@@ -1,4 +1,4 @@
-import type {PermissionFlag} from "../../config/permissions";
+import type { PermissionFlag } from "../../config/permissions";
 
 export type Role = "master" | "user";
 

@@ -1,17 +1,17 @@
-import {Folder} from "lucide-react";
-import {UsageMeter} from "../../../files/components/UsageMeter";
-import {iconForType} from "../../../files/lib/fileMeta";
-import {formatBytes} from "../../../../lib/bytes";
-import {present} from "../../../../lib/present";
-import type {TreeProgress} from "../../hooks/useDriveUpload";
-import {useExplorer} from "../../hooks/useExplorer";
-import {itemName} from "../../lib/items";
-import {typeLabel} from "../../lib/typeLabel";
-import {ItemThumb} from "./ItemThumb";
-import {Row, Section} from "./panes/DetailRow";
-import {FileDetails} from "./panes/FileDetails";
-import {FolderDetails} from "./panes/FolderDetails";
-import {TransfersSection} from "./panes/TransfersSection";
+import { Folder } from "lucide-react";
+import { formatBytes } from "../../../../lib/bytes";
+import { present } from "../../../../lib/present";
+import { UsageMeter } from "../../../files/components/UsageMeter";
+import { iconForType } from "../../../files/lib/fileMeta";
+import type { TreeProgress } from "../../hooks/useDriveUpload";
+import { useExplorer } from "../../hooks/useExplorer";
+import { itemName } from "../../lib/items";
+import { typeLabel } from "../../lib/typeLabel";
+import { ItemThumb } from "./ItemThumb";
+import { Row, Section } from "./panes/DetailRow";
+import { FileDetails } from "./panes/FileDetails";
+import { FolderDetails } from "./panes/FolderDetails";
+import { TransfersSection } from "./panes/TransfersSection";
 
 /**
  * The right-hand pane. Switches on what is selected:

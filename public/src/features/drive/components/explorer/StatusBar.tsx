@@ -1,10 +1,10 @@
-import {LayoutGrid, List, Rows3, Table2} from "lucide-react";
-import {Tooltip} from "../../../../components/ui/tooltip";
-import {useUsage} from "../../../files/hooks/useUsage";
-import {formatBytes} from "../../../../lib/bytes";
-import {cn} from "../../../../lib/cn";
-import {useExplorer} from "../../hooks/useExplorer";
-import type {ViewMode} from "../../hooks/useExplorerPrefs";
+import { LayoutGrid, List, Rows3, Table2 } from "lucide-react";
+import { Tooltip } from "../../../../components/ui/tooltip";
+import { formatBytes } from "../../../../lib/bytes";
+import { cn } from "../../../../lib/cn";
+import { useUsage } from "../../../files/hooks/useUsage";
+import { useExplorer } from "../../hooks/useExplorer";
+import type { ViewMode } from "../../hooks/useExplorerPrefs";
 
 const VIEWS: {
 	id: ViewMode;

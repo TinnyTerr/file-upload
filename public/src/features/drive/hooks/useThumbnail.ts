@@ -1,5 +1,5 @@
-import type {FileObject} from "../../files/types";
-import type {DriveItem} from "../lib/items";
+import type { FileObject } from "../../files/types";
+import type { DriveItem } from "../lib/items";
 
 /**
  * Whether `GET /file/:slug/thumbnail` will actually answer for this file.

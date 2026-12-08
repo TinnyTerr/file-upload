@@ -48,22 +48,22 @@ rather than persisting a value the running process would ignore. Removing the
 variable falls back to the file — or, for `SECRET_KEY` and `MASTER_KEY_B64`,
 fails loudly at startup rather than quietly minting a new identity.
 
-| Variable | Purpose |
-|---|---|
-| `APP_ENV` | `dev` (HTTP cookies) or `prod` (Secure cookies) |
-| `SECRET_KEY` | session signing key |
-| `MASTER_KEY_B64` | base64 AES-256 key used for server-side encryption |
-| `DATABASE_URL` | default `sqlite:///./data/app.db` |
-| `TRUST_PROXY` | set `true` behind a reverse proxy for real IP detection |
+| Variable         | Purpose                                                 |
+| ---------------- | ------------------------------------------------------- |
+| `APP_ENV`        | `dev` (HTTP cookies) or `prod` (Secure cookies)         |
+| `SECRET_KEY`     | session signing key                                     |
+| `MASTER_KEY_B64` | base64 AES-256 key used for server-side encryption      |
+| `DATABASE_URL`   | default `sqlite:///./data/app.db`                       |
+| `TRUST_PROXY`    | set `true` behind a reverse proxy for real IP detection |
 
 ## Tech stack
 
-| Layer | Technology |
-|---|---|
-| Backend | Bun + Express, `bun:sqlite` (SQLite, no migrations) |
-| Frontend | React 19, TypeScript, TanStack Query, Tailwind CSS v4, Radix UI primitives |
-| Auth | Cookie-based sessions (`fu_session`) + CSRF tokens (`fu_csrf_token` in localStorage) |
-| Crypto | AES-GCM (server-side), browser WebCrypto (client-side E2E) |
+| Layer    | Technology                                                                           |
+| -------- | ------------------------------------------------------------------------------------ |
+| Backend  | Bun + Express, `bun:sqlite` (SQLite, no migrations)                                  |
+| Frontend | React 19, TypeScript, TanStack Query, Tailwind CSS v4, Radix UI primitives           |
+| Auth     | Cookie-based sessions (`fu_session`) + CSRF tokens (`fu_csrf_token` in localStorage) |
+| Crypto   | AES-GCM (server-side), browser WebCrypto (client-side E2E)                           |
 
 ## How it works
 
@@ -71,7 +71,7 @@ fails loudly at startup rather than quietly minting a new identity.
 
 **Auth.** Logging in sets an HTTP-only `fu_session` cookie and returns a CSRF token, which the client stores in `localStorage` and sends back as `X-CSRF-Token` on every mutating request (`POST`/`PUT`/`PATCH`/`DELETE`) — the server rejects a mutation that has a valid session cookie but no matching CSRF header, which is what stops a third-party site from silently using a logged-in user's cookie against them. API keys (`Authorization: Bearer <key>`) are a separate auth path for scripts/integrations and skip CSRF entirely, since there's no ambient cookie to forge.
 
-**Uploads.** A file under the chunking threshold (80 MiB, measured post-encryption) goes up in one request. Above that, the client requests a chunked upload session, splits the file into fixed-size chunks, and sends them over a small pool of concurrent requests — pool size starts at 2 and adapts every few chunks based on measured throughput (stepping up when speed improves, halving on a failed chunk), so the transfer leans on whatever bandwidth is actually available without hard-coding a number. Multiple files in one upload batch are still sent one at a time, deliberately, to keep memory and bandwidth use predictable; only the chunks *within* a single large file run in parallel. A folder upload is a distinct flow — the whole selected directory tree is uploaded and grouped server-side into one folder with one share link, rather than becoming a batch of unrelated individual files.
+**Uploads.** A file under the chunking threshold (80 MiB, measured post-encryption) goes up in one request. Above that, the client requests a chunked upload session, splits the file into fixed-size chunks, and sends them over a small pool of concurrent requests — pool size starts at 2 and adapts every few chunks based on measured throughput (stepping up when speed improves, halving on a failed chunk), so the transfer leans on whatever bandwidth is actually available without hard-coding a number. Multiple files in one upload batch are still sent one at a time, deliberately, to keep memory and bandwidth use predictable; only the chunks _within_ a single large file run in parallel. A folder upload is a distinct flow — the whole selected directory tree is uploaded and grouped server-side into one folder with one share link, rather than becoming a batch of unrelated individual files.
 
 **Encryption.** Every file has one of three modes, chosen per-file or per-folder: `none` (link slug is the only credential), `server` (AES-GCM at rest, decrypted server-side when a valid `?ek=` access key is presented), or `client` (encrypted in the browser before upload; the key lives only in the URL fragment `#ek=`, which browsers never send to the server, so the server never sees plaintext or key).
 

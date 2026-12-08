@@ -5,7 +5,10 @@ import { present } from "../../server/src/present.ts";
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { type ActivityMessage, activity } from "../../server/src/cluster/activity.ts";
+import {
+	type ActivityMessage,
+	activity,
+} from "../../server/src/cluster/activity.ts";
 
 afterEach(() => activity.clearJobs());
 

@@ -1,4 +1,4 @@
-import {cn} from "../../lib/cn";
+import { cn } from "../../lib/cn";
 
 /** Shimmering placeholder block. Compose to mirror real layout (zero CLS). */
 export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {

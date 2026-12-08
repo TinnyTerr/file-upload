@@ -1,8 +1,18 @@
-import type {ReactNode} from "react";
-import {Group, Panel, Separator, useDefaultLayout,} from "react-resizable-panels";
-import {Sheet, SheetContent, SheetDescription, SheetTitle,} from "../../../../components/ui/sheet";
-import {cn} from "../../../../lib/cn";
-import {useMediaQuery} from "../../../../lib/useMediaQuery";
+import type { ReactNode } from "react";
+import {
+	Group,
+	Panel,
+	Separator,
+	useDefaultLayout,
+} from "react-resizable-panels";
+import {
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetTitle,
+} from "../../../../components/ui/sheet";
+import { cn } from "../../../../lib/cn";
+import { useMediaQuery } from "../../../../lib/useMediaQuery";
 
 const PANEL_IDS = ["nav", "main", "details"];
 

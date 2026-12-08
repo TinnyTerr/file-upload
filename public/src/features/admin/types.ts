@@ -1,5 +1,5 @@
-import type {PermissionFlag} from "../../config/permissions";
-import type {Role} from "../account/types";
+import type { PermissionFlag } from "../../config/permissions";
+import type { Role } from "../account/types";
 
 export interface DiskStats {
 	total_bytes: number;

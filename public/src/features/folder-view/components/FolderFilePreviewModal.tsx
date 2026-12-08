@@ -1,7 +1,12 @@
-import {Dialog, DialogContent, DialogHeader, DialogTitle,} from "../../../components/ui/dialog";
-import {PreviewMedia} from "../../download/components/FilePreview";
-import {previewPath} from "../../download/services/publicService";
-import type {PublicDirMember} from "../services/publicDirService";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+} from "../../../components/ui/dialog";
+import { PreviewMedia } from "../../download/components/FilePreview";
+import { previewPath } from "../../download/services/publicService";
+import type { PublicDirMember } from "../services/publicDirService";
 
 /** Inline preview for a single file inside a folder listing -- same eligibility
  * rules as the single-file download page (unencrypted, unlimited-use link). */

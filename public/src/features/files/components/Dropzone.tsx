@@ -1,7 +1,7 @@
-import {UploadCloud} from "lucide-react";
-import {useRef, useState} from "react";
-import {readDroppedItems} from "../../drive/lib/dropEntries";
-import {cn} from "../../../lib/cn";
+import { UploadCloud } from "lucide-react";
+import { useRef, useState } from "react";
+import { cn } from "../../../lib/cn";
+import { readDroppedItems } from "../../drive/lib/dropEntries";
 
 /** Drag-and-drop or click-to-pick file selector. */
 export function Dropzone({

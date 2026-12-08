@@ -1,6 +1,6 @@
-import {api, ApiError, getCsrfToken, setCsrfToken} from "../../../config/api";
-import type {CurrentUser} from "../../account/types";
-import {authClient} from "../../../lib/authClient";
+import { ApiError, api, getCsrfToken, setCsrfToken } from "../../../config/api";
+import { authClient } from "../../../lib/authClient";
+import type { CurrentUser } from "../../account/types";
 
 export interface SessionResponse {
 	csrf_token: string;

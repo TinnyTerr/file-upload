@@ -1,6 +1,6 @@
-import {createContext, useCallback, useContext, useRef} from "react";
-import type {Directory} from "../../directories/types";
-import type {DriveItem} from "../lib/items";
+import { createContext, useCallback, useContext, useRef } from "react";
+import type { Directory } from "../../directories/types";
+import type { DriveItem } from "../lib/items";
 
 /** Anywhere something can be dropped. The old explorer had exactly one kind of
  * drop target -- a folder tile -- which is why files could never be dropped on

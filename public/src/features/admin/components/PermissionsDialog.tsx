@@ -1,5 +1,5 @@
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -8,13 +8,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "../../../components/ui/dialog";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {Switch} from "../../../components/ui/switch";
-import {errorMessage} from "../../../config/api";
-import {PERMISSION_META} from "../../../config/permissions";
-import {useAdminUsers} from "../hooks/useAdminUsers";
-import type {AdminUser, UserPermissions} from "../types";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { Switch } from "../../../components/ui/switch";
+import { errorMessage } from "../../../config/api";
+import { PERMISSION_META } from "../../../config/permissions";
+import { useAdminUsers } from "../hooks/useAdminUsers";
+import type { AdminUser, UserPermissions } from "../types";
 
 const GB = 1024 ** 3;
 

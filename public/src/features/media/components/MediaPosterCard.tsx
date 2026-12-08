@@ -1,8 +1,8 @@
-import {Film, Globe, Lock, Music} from "lucide-react";
-import {Link} from "react-router-dom";
-import {Badge} from "../../../components/ui/badge";
-import {posterUrl} from "../services/mediaService";
-import type {MediaCollection} from "../types";
+import { Film, Globe, Lock, Music } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Badge } from "../../../components/ui/badge";
+import { posterUrl } from "../services/mediaService";
+import type { MediaCollection } from "../types";
 
 function runtime(seconds: number | null): string | null {
 	if (!seconds) return null;

@@ -8,17 +8,17 @@ import {
 	Play,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import {Badge} from "../../../components/ui/badge";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent} from "../../../components/ui/card";
-import {ListRow} from "../../../components/ui/list-row";
-import {Tooltip} from "../../../components/ui/tooltip";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
+import { Card, CardContent } from "../../../components/ui/card";
+import { ListRow } from "../../../components/ui/list-row";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { formatBytes } from "../../../lib/bytes";
 import {
 	previewPath,
 	thumbnailPath,
 } from "../../download/services/publicService";
-import {iconForType} from "../../files/lib/fileMeta";
-import {formatBytes} from "../../../lib/bytes";
+import { iconForType } from "../../files/lib/fileMeta";
 import type { FolderKeys } from "../hooks/useFolderKeys";
 import { downloadMember } from "../hooks/useFolderView";
 import type {

@@ -1,19 +1,30 @@
-import {Clapperboard, ExternalLink, LayoutGrid, Link2, Lock, Share2, Trash2,} from "lucide-react";
-import {useState} from "react";
-import {Button} from "../../../../../components/ui/button";
-import {Switch} from "../../../../../components/ui/switch";
-import {Tooltip} from "../../../../../components/ui/tooltip";
-import {FolderLinksModal} from "../../../../directories/components/FolderLinksModal";
-import {useSetGalleryView} from "../../../../directories/hooks/useDirectories";
-import type {Directory} from "../../../../directories/types";
-import {EncryptionBadge} from "../../../../files/lib/fileMeta";
-import {folderUrl} from "../../../../files/lib/shareUrl";
-import {type PublishTarget, PublishToLibraryDialog,} from "../../../../media/components/PublishToLibraryDialog";
-import {formatBytes} from "../../../../../lib/bytes";
-import {formatDate} from "../../../../../lib/time";
-import {useExplorer} from "../../../hooks/useExplorer";
-import type {DriveItem} from "../../../lib/items";
-import {Row, Section} from "./DetailRow";
+import {
+	Clapperboard,
+	ExternalLink,
+	LayoutGrid,
+	Link2,
+	Lock,
+	Share2,
+	Trash2,
+} from "lucide-react";
+import { useState } from "react";
+import { Button } from "../../../../../components/ui/button";
+import { Switch } from "../../../../../components/ui/switch";
+import { Tooltip } from "../../../../../components/ui/tooltip";
+import { formatBytes } from "../../../../../lib/bytes";
+import { formatDate } from "../../../../../lib/time";
+import { FolderLinksModal } from "../../../../directories/components/FolderLinksModal";
+import { useSetGalleryView } from "../../../../directories/hooks/useDirectories";
+import type { Directory } from "../../../../directories/types";
+import { EncryptionBadge } from "../../../../files/lib/fileMeta";
+import { folderUrl } from "../../../../files/lib/shareUrl";
+import {
+	type PublishTarget,
+	PublishToLibraryDialog,
+} from "../../../../media/components/PublishToLibraryDialog";
+import { useExplorer } from "../../../hooks/useExplorer";
+import type { DriveItem } from "../../../lib/items";
+import { Row, Section } from "./DetailRow";
 
 /** Everything the old `CurrentFolderBar` icon row did, given room to say what
  * each thing means. */

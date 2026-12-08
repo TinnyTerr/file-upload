@@ -1,6 +1,6 @@
-import {api, apiPath} from "../../../config/api";
-import type {Directory} from "../../directories/types";
-import type {EncryptionMode, FileObject} from "../../files/types";
+import { api, apiPath } from "../../../config/api";
+import type { Directory } from "../../directories/types";
+import type { EncryptionMode, FileObject } from "../../files/types";
 
 /** `mode` makes the node its own break point; `adopt_parent` drops its key and
  * follows the chain above it again. Exactly one of the two. */

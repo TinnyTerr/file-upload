@@ -1,11 +1,11 @@
-import {useCallback, useState} from "react";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {dirService} from "../../directories/services/dirService";
-import {filesService} from "../../files/services/filesService";
-import type {DriveItem} from "../lib/items";
-import {itemName} from "../lib/items";
-import {useInvalidateDrive} from "./useDrive";
+import { useCallback, useState } from "react";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { dirService } from "../../directories/services/dirService";
+import { filesService } from "../../files/services/filesService";
+import type { DriveItem } from "../lib/items";
+import { itemName } from "../lib/items";
+import { useInvalidateDrive } from "./useDrive";
 
 function plural(n: number, one: string, many = `${one}s`): string {
 	return `${n} ${n === 1 ? one : many}`;

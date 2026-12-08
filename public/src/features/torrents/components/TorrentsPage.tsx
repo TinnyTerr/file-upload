@@ -1,11 +1,17 @@
-import {Download} from "lucide-react";
-import {PageHeader} from "../../../components/layout/PageHeader";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
-import {useDialogs} from "../../../providers/DialogProvider";
-import {useTorrents} from "../hooks/useTorrents";
-import type {TorrentJob} from "../types";
-import {AddTorrentCard} from "./AddTorrentCard";
-import {TorrentList} from "./TorrentList";
+import { Download } from "lucide-react";
+import { PageHeader } from "../../../components/layout/PageHeader";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../../../components/ui/card";
+import { useDialogs } from "../../../providers/DialogProvider";
+import { useTorrents } from "../hooks/useTorrents";
+import type { TorrentJob } from "../types";
+import { AddTorrentCard } from "./AddTorrentCard";
+import { TorrentList } from "./TorrentList";
 
 export function TorrentsPage() {
 	const { config, list, add, retry, remove } = useTorrents();

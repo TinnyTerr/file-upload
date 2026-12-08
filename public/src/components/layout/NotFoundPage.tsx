@@ -1,6 +1,6 @@
-import {Link, useLocation, useNavigate} from "react-router-dom";
-import {Button} from "../ui/button";
-import {ErrorPage} from "./ErrorPage";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Button } from "../ui/button";
+import { ErrorPage } from "./ErrorPage";
 
 /**
  * The client-side 404.

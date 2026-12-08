@@ -1,4 +1,4 @@
-import {isPrivateRoute, isSecretRoute, scrubUrl} from "./scrubUrl";
+import { isPrivateRoute, isSecretRoute, scrubUrl } from "./scrubUrl";
 
 type SentryModule = typeof import("@sentry/react");
 
@@ -18,22 +18,22 @@ export function initSentry(): void {
 	const load = () =>
 		import("@sentry/react").then((Sentry) => {
 			Sentry.init({
-                dsn: sentryDsn,
+				dsn: sentryDsn,
 				// Relayed by the server: same-origin for the CSP, and not a
 				// recognisable ingest host for ad blockers.
 				tunnel: "/api/sentry-tunnel",
 				// Same string the server reports (server/src/version.ts), so one
 				// release holds both surfaces and the commits behind them.
-                release:
-                    typeof __SENTRY_RELEASE__ !== "undefined" ? __SENTRY_RELEASE__ : "",
-                environment: import.meta.env?.MODE ?? "production",
+				release:
+					typeof __SENTRY_RELEASE__ !== "undefined" ? __SENTRY_RELEASE__ : "",
+				environment: import.meta.env?.MODE ?? "production",
 
 				// Traces. Propagated to this origin only: the sentry-trace header must
 				// not leak to anything else, and CORS would reject it anyway.
-                tracesSampleRate:
-                    typeof __SENTRY_TRACES_RATE__ !== "undefined"
-                        ? __SENTRY_TRACES_RATE__
-                        : 0.1,
+				tracesSampleRate:
+					typeof __SENTRY_TRACES_RATE__ !== "undefined"
+						? __SENTRY_TRACES_RATE__
+						: 0.1,
 				tracePropagationTargets: [window.location.origin, /^\//],
 				integrations: [
 					Sentry.browserTracingIntegration({
@@ -75,10 +75,10 @@ export function initSentry(): void {
 				// Thrown from `<anonymous code>`: a browser extension or userscript
 				// redefining Symbol.hasInstance, never our bundle.
 				ignoreErrors: [/non-configurable property Symbol\.hasInstance/],
-                replaysSessionSampleRate:
-                    typeof __SENTRY_REPLAY_RATE__ !== "undefined"
-                        ? __SENTRY_REPLAY_RATE__
-                        : 0.05,
+				replaysSessionSampleRate:
+					typeof __SENTRY_REPLAY_RATE__ !== "undefined"
+						? __SENTRY_REPLAY_RATE__
+						: 0.05,
 				replaysOnErrorSampleRate: 1,
 
 				beforeSend(event) {

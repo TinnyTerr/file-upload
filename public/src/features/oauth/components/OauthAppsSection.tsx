@@ -1,23 +1,29 @@
-import {AppWindow, Plus, Trash2} from "lucide-react";
+import { AppWindow, Plus, Trash2 } from "lucide-react";
 import type * as React from "react";
-import {useState} from "react";
-import {Badge} from "../../../components/ui/badge";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent, CardDescription, CardHeader, CardTitle,} from "../../../components/ui/card";
-import {Checkbox} from "../../../components/ui/checkbox";
-import {EmptyState} from "../../../components/ui/empty-state";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {ListRow} from "../../../components/ui/list-row";
-import {Skeleton} from "../../../components/ui/skeleton";
-import {Switch} from "../../../components/ui/switch";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {useAuth} from "../../auth/hooks/auth";
-import {formatDate} from "../../../lib/time";
-import {useDialogs} from "../../../providers/DialogProvider";
-import {useOauthApps} from "../hooks/useOauthApps";
-import type {NewOauthApp} from "../types";
-import {NewAppModal} from "./NewAppModal";
+import { useState } from "react";
+import { Badge } from "../../../components/ui/badge";
+import { Button } from "../../../components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "../../../components/ui/card";
+import { Checkbox } from "../../../components/ui/checkbox";
+import { EmptyState } from "../../../components/ui/empty-state";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import { ListRow } from "../../../components/ui/list-row";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { Switch } from "../../../components/ui/switch";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { formatDate } from "../../../lib/time";
+import { useDialogs } from "../../../providers/DialogProvider";
+import { useAuth } from "../../auth/hooks/auth";
+import { useOauthApps } from "../hooks/useOauthApps";
+import type { NewOauthApp } from "../types";
+import { NewAppModal } from "./NewAppModal";
 
 /** Mirrors security/oauth.ts's SCOPES. The backend rejects anything it doesn't
  * recognize, so this list is only about what the form offers. */

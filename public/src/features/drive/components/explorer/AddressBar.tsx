@@ -9,24 +9,24 @@ import {
 	Search,
 	X,
 } from "lucide-react";
-import {useEffect, useRef, useState} from "react";
-import {useNavigate} from "react-router-dom";
-import {toast} from "sonner";
-import {Button} from "../../../../components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { Button } from "../../../../components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "../../../../components/ui/dropdown-menu";
-import {Input} from "../../../../components/ui/input";
-import {Tooltip} from "../../../../components/ui/tooltip";
-import {cn} from "../../../../lib/cn";
-import {present} from "../../../../lib/present";
-import {useDropTarget} from "../../hooks/useDropTarget";
-import {useExplorer} from "../../hooks/useExplorer";
-import {useNavHistory} from "../../hooks/useNavHistory";
-import {drivePath} from "../../types";
+import { Input } from "../../../../components/ui/input";
+import { Tooltip } from "../../../../components/ui/tooltip";
+import { cn } from "../../../../lib/cn";
+import { present } from "../../../../lib/present";
+import { useDropTarget } from "../../hooks/useDropTarget";
+import { useExplorer } from "../../hooks/useExplorer";
+import { useNavHistory } from "../../hooks/useNavHistory";
+import { drivePath } from "../../types";
 
 /** Past this many segments the middle collapses into a "…" menu, the way
  * Explorer's address bar does. */

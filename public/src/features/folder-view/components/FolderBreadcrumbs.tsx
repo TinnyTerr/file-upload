@@ -1,6 +1,6 @@
-import {ChevronRight, FolderArchive} from "lucide-react";
-import {cn} from "../../../lib/cn";
-import type {PublicDirCrumb} from "../services/publicDirService";
+import { ChevronRight, FolderArchive } from "lucide-react";
+import { cn } from "../../../lib/cn";
+import type { PublicDirCrumb } from "../services/publicDirService";
 
 /** Path from the shared folder down to the one being viewed. Never above the
  * entry — what's above it isn't part of what was shared. */

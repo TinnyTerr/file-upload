@@ -1,8 +1,13 @@
-import {MutationCache, QueryCache, QueryClient, QueryClientProvider,} from "@tanstack/react-query";
-import {type ReactNode, useState} from "react";
-import {ApiError} from "../config/api";
-import {ME_QUERY_KEY} from "../features/auth/hooks/auth";
-import {captureException} from "../lib/sentry";
+import {
+	MutationCache,
+	QueryCache,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
+import { type ReactNode, useState } from "react";
+import { ApiError } from "../config/api";
+import { ME_QUERY_KEY } from "../features/auth/hooks/auth";
+import { captureException } from "../lib/sentry";
 
 /** A 401 with this exact detail means the session itself is gone (expired,
  * revoked, signed out elsewhere) -- as opposed to, say, a wrong folder

@@ -1,7 +1,7 @@
-import {FolderPlus, Info} from "lucide-react";
+import { FolderPlus, Info } from "lucide-react";
 import type * as React from "react";
-import {useState} from "react";
-import {Button} from "../../../components/ui/button";
+import { useState } from "react";
+import { Button } from "../../../components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -11,19 +11,25 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "../../../components/ui/dialog";
-import {Input} from "../../../components/ui/input";
-import {Label} from "../../../components/ui/label";
-import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue,} from "../../../components/ui/select";
-import {Tooltip} from "../../../components/ui/tooltip";
-import {errorMessage} from "../../../config/api";
-import {useAuth} from "../../auth/hooks/auth";
-import {useRevealedKeys} from "../../drive/hooks/useRevealedKeys";
-import {type ShareEntry, ShareModal,} from "../../files/components/ShareModal";
-import {folderUrl} from "../../files/lib/shareUrl";
-import type {EncryptionMode} from "../../files/types";
-import {useCreateDirectory} from "../hooks/useDirectories";
-import {createFolderKeyMaterial} from "../lib/folderKey";
-import type {Directory} from "../types";
+import { Input } from "../../../components/ui/input";
+import { Label } from "../../../components/ui/label";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "../../../components/ui/select";
+import { Tooltip } from "../../../components/ui/tooltip";
+import { errorMessage } from "../../../config/api";
+import { useAuth } from "../../auth/hooks/auth";
+import { useRevealedKeys } from "../../drive/hooks/useRevealedKeys";
+import { type ShareEntry, ShareModal } from "../../files/components/ShareModal";
+import { folderUrl } from "../../files/lib/shareUrl";
+import type { EncryptionMode } from "../../files/types";
+import { useCreateDirectory } from "../hooks/useDirectories";
+import { createFolderKeyMaterial } from "../lib/folderKey";
+import type { Directory } from "../types";
 
 /** Create an empty folder.
  *

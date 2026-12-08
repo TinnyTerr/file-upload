@@ -1,10 +1,10 @@
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {toast} from "sonner";
-import {errorMessage} from "../../../config/api";
-import {driveKeys} from "../../drive/hooks/queryKeys";
-import {filesKeys} from "../../files/hooks/queryKeys";
-import {dirService} from "../services/dirService";
-import {dirKeys} from "./queryKeys";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { errorMessage } from "../../../config/api";
+import { driveKeys } from "../../drive/hooks/queryKeys";
+import { filesKeys } from "../../files/hooks/queryKeys";
+import { dirService } from "../services/dirService";
+import { dirKeys } from "./queryKeys";
 
 export function useDirectories() {
 	return useQuery({ queryKey: dirKeys.list, queryFn: dirService.list });

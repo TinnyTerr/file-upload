@@ -1,10 +1,10 @@
-import {ApiError} from "../../../config/api";
-import {bytesToBase64Url, randomKey} from "../../../lib/base64url";
-import {pollFinalize} from "../../../lib/finalizePoll";
-import {encryptBlob} from "../../../workers/aeadClient";
-import type {ByteRange} from "../services/filesService";
-import {filesService} from "../services/filesService";
-import type {UploadOptions, UploadResult} from "../types";
+import { ApiError } from "../../../config/api";
+import { bytesToBase64Url, randomKey } from "../../../lib/base64url";
+import { pollFinalize } from "../../../lib/finalizePoll";
+import { encryptBlob } from "../../../workers/aeadClient";
+import type { ByteRange } from "../services/filesService";
+import { filesService } from "../services/filesService";
+import type { UploadOptions, UploadResult } from "../types";
 import {
 	coveredBytes,
 	foldRate,
@@ -16,7 +16,13 @@ import {
 	retryLength,
 	SizeLimit,
 } from "./chunkPlanner";
-import {forgetSession, isResumable, loadSession, resumeKey, saveSession,} from "./uploadResume";
+import {
+	forgetSession,
+	isResumable,
+	loadSession,
+	resumeKey,
+	saveSession,
+} from "./uploadResume";
 
 /** Switch to the resumable chunked endpoint above this ciphertext size. */
 const CHUNKED_THRESHOLD = 80 * 1024 * 1024; // 80 MiB

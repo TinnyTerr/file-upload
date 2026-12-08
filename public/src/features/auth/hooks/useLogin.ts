@@ -1,11 +1,15 @@
-import {useReducer} from "react";
-import {useLocation, useNavigate} from "react-router-dom";
-import {toast} from "sonner";
-import {MFA_SETUP_PATH} from "../../../components/layout/guards";
-import {ApiError, errorMessage} from "../../../config/api";
-import {safeInternalPath} from "../../../lib/redirect";
-import {authService, isMfaRequired, type SessionResponse,} from "../services/authService";
-import {useAuth} from "./auth";
+import { useReducer } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { MFA_SETUP_PATH } from "../../../components/layout/guards";
+import { ApiError, errorMessage } from "../../../config/api";
+import { safeInternalPath } from "../../../lib/redirect";
+import {
+	authService,
+	isMfaRequired,
+	type SessionResponse,
+} from "../services/authService";
+import { useAuth } from "./auth";
 
 interface LocationState {
 	from?: string;

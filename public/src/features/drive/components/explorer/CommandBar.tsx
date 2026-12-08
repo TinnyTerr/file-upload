@@ -15,8 +15,8 @@ import {
 	Trash2,
 	Upload,
 } from "lucide-react";
-import type {ReactNode} from "react";
-import {Button} from "../../../../components/ui/button";
+import type { ReactNode } from "react";
+import { Button } from "../../../../components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -27,12 +27,12 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "../../../../components/ui/dropdown-menu";
-import {Tooltip} from "../../../../components/ui/tooltip";
-import {isKeyHeldByUser} from "../../../files/types";
-import {cn} from "../../../../lib/cn";
-import {BATCH_ZIP_LIMIT} from "../../hooks/useDriveActions";
-import {useExplorer} from "../../hooks/useExplorer";
-import type {SortKey} from "../../hooks/useExplorerPrefs";
+import { Tooltip } from "../../../../components/ui/tooltip";
+import { cn } from "../../../../lib/cn";
+import { isKeyHeldByUser } from "../../../files/types";
+import { BATCH_ZIP_LIMIT } from "../../hooks/useDriveActions";
+import { useExplorer } from "../../hooks/useExplorer";
+import type { SortKey } from "../../hooks/useExplorerPrefs";
 
 /** A toolbar button that always explains itself — including *why* it is
  * disabled, which is the difference between a greyed-out icon that teaches

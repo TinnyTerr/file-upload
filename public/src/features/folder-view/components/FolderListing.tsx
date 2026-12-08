@@ -1,13 +1,16 @@
-import {Download, Eye, Folder, Lock} from "lucide-react";
-import {Button} from "../../../components/ui/button";
-import {Card, CardContent} from "../../../components/ui/card";
-import {ListRow} from "../../../components/ui/list-row";
-import {isPreviewableType} from "../../download/components/FilePreview";
-import {iconForType} from "../../files/lib/fileMeta";
-import {formatBytes} from "../../../lib/bytes";
-import type {FolderKeys} from "../hooks/useFolderKeys";
-import {downloadMember} from "../hooks/useFolderView";
-import type {PublicDirInfo, PublicDirMember,} from "../services/publicDirService";
+import { Download, Eye, Folder, Lock } from "lucide-react";
+import { Button } from "../../../components/ui/button";
+import { Card, CardContent } from "../../../components/ui/card";
+import { ListRow } from "../../../components/ui/list-row";
+import { formatBytes } from "../../../lib/bytes";
+import { isPreviewableType } from "../../download/components/FilePreview";
+import { iconForType } from "../../files/lib/fileMeta";
+import type { FolderKeys } from "../hooks/useFolderKeys";
+import { downloadMember } from "../hooks/useFolderView";
+import type {
+	PublicDirInfo,
+	PublicDirMember,
+} from "../services/publicDirService";
 
 /** The plain rendering of one level of a shared folder: a subfolder list and a
  * file list. The default; `FolderGallery` is the opt-in showcase alternative. */

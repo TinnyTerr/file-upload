@@ -4,7 +4,10 @@
  * has to survive being split at any byte.
  */
 import { describe, expect, test } from "bun:test";
-import { ChunkedDecoder, isPublicIp } from "../../server/src/routes/remoteUpload.ts";
+import {
+	ChunkedDecoder,
+	isPublicIp,
+} from "../../server/src/routes/remoteUpload.ts";
 
 function encode(pieces: string[], trailers = ""): Buffer {
 	const body = pieces

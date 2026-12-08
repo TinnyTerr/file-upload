@@ -10,8 +10,15 @@ import {
 	resolveDirectoryEncryption,
 	resolveFileEncryption,
 } from "../../server/src/crypto/effectiveEncryption.ts";
-import { type DirectoryRow, type FileRow, nowIso } from "../../server/src/db/rows.ts";
-import { createTreeCache, directoryRole } from "../../server/src/directoryTree.ts";
+import {
+	type DirectoryRow,
+	type FileRow,
+	nowIso,
+} from "../../server/src/db/rows.ts";
+import {
+	createTreeCache,
+	directoryRole,
+} from "../../server/src/directoryTree.ts";
 import { present } from "../../server/src/present.ts";
 import {
 	type Harness,

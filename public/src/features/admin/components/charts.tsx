@@ -1,5 +1,5 @@
-import {formatBytes, percent as pctOf} from "../../../lib/bytes";
-import {cn} from "../../../lib/cn";
+import { formatBytes, percent as pctOf } from "../../../lib/bytes";
+import { cn } from "../../../lib/cn";
 
 const CHART_COLORS = [
 	"var(--chart-1)",

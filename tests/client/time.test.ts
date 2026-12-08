@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { formatDate, formatDateTime, parseDuration } from "../../public/src/lib/time";
+import {
+	formatDate,
+	formatDateTime,
+	parseDuration,
+} from "../../public/src/lib/time";
 
 describe("parseDuration", () => {
 	test("parses units", () => {
