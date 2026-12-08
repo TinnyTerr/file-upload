@@ -1,7 +1,7 @@
 {
 	"name": "fileupload",
 	"private": true,
-	"version": "0.15.0",
+	"version": "0.15.1",
 	"type": "module",
 	"scripts": {
 		"dev": "export FILEUPLOAD_CONFIG=$PWD/data/app.env; bun --watch server/src/index.ts",
