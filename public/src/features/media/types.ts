@@ -33,6 +33,7 @@ export interface MediaCollection {
 	uploader: { username: string } | null;
 	has_poster: boolean;
 	can_curate: boolean;
+	ffmpeg_optimize_ready?: boolean;
 	entries?: MediaEntry[];
 }
 

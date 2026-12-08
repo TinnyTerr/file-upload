@@ -11,8 +11,13 @@ import type {
 /** Stream and poster URLs are plain hrefs handed to <video>/<img>, not fetched
  * through the typed client — the browser needs a URL it can range-request with
  * the session cookie attached. */
-export function streamUrl(fileId: number): string {
-	return `/api/media/stream/${fileId}`;
+export function streamUrl(
+	fileId: number,
+	opts?: { optimize?: boolean },
+): string {
+	return opts?.optimize
+		? `/api/media/stream/${fileId}?optimize=1`
+		: `/api/media/stream/${fileId}`;
 }
 
 export function posterUrl(slug: string): string {

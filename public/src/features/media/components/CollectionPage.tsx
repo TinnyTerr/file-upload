@@ -7,6 +7,7 @@ import {
 	Lock,
 	Play,
 	ShieldAlert,
+	Sparkles,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -43,6 +44,7 @@ export function CollectionPage() {
 	const { slug } = useParams<{ slug: string }>();
 	const { data, isLoading, error } = useMediaCollection(slug);
 	const [playing, setPlaying] = useState<MediaEntry | null>(null);
+	const [optimizeForNetwork, setOptimizeForNetwork] = useState(false);
 	const [keyTarget, setKeyTarget] = useState<PlayKeyTarget | null>(null);
 
 	const entries = data?.entries ?? [];
@@ -95,10 +97,16 @@ export function CollectionPage() {
 			<div className="overflow-hidden rounded-xl border border-border bg-black">
 				{playing ? (
 					<video
-						key={playing.file_id}
+						key={`${playing.file_id}-${optimizeForNetwork ? "opt" : "raw"}`}
 						// The session cookie rides along same-origin, so the browser needs
 						// no play key of its own.
-						src={streamUrl(playing.file_id)}
+						src={streamUrl(playing.file_id, {
+							optimize: Boolean(
+								data.ffmpeg_optimize_ready &&
+									playing.seekable &&
+									optimizeForNetwork,
+							),
+						})}
 						controls
 						autoPlay={false}
 						className="aspect-video w-full"
@@ -140,18 +148,30 @@ export function CollectionPage() {
 						</p>
 					)}
 				</div>
-				<Button
-					variant="outline"
-					onClick={() =>
-						setKeyTarget({
-							directoryId: data.directory_id,
-							title: data.title,
-						})
-					}
-				>
-					<ListVideo className="size-4" />
-					Play whole collection in mpv
-				</Button>
+				<div className="flex flex-wrap items-center gap-2">
+					{data.ffmpeg_optimize_ready && playing?.seekable && (
+						<Button
+							type="button"
+							variant={optimizeForNetwork ? "secondary" : "outline"}
+							onClick={() => setOptimizeForNetwork((v) => !v)}
+						>
+							<Sparkles className="size-4" />
+							{optimizeForNetwork ? "FFmpeg optimized" : "Optimize for network"}
+						</Button>
+					)}
+					<Button
+						variant="outline"
+						onClick={() =>
+							setKeyTarget({
+								directoryId: data.directory_id,
+								title: data.title,
+							})
+						}
+					>
+						<ListVideo className="size-4" />
+						Play whole collection in mpv
+					</Button>
+				</div>
 			</div>
 
 			<Card>

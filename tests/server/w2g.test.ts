@@ -720,4 +720,69 @@ describe("Watch Together (REST + WebSockets + Guests + Codecs)", () => {
 		);
 		ws.close(1000);
 	});
+
+	test("Media Library /api/media/stream/:fileId?optimize=1 enforces the same FFmpeg gate", async () => {
+		const storageDir = mkdtempSync(join(tmpdir(), "fupl-lib-opt-"));
+		const prevStorage = process.env.FILEUPLOAD_STORAGE;
+		process.env.FILEUPLOAD_STORAGE = storageDir;
+		try {
+			const h = await makeWsHarness();
+			activeHarness = h;
+			h.state.settings.w2gFfmpegOptimize = false;
+
+			const alice = await makeUser(h.db, "alice_lib_gate", "user");
+			const dirId = makeDirectory(h.db, {
+				ownerId: alice.id,
+				title: "LibGate",
+			});
+			h.db.run(
+				`UPDATE directories SET is_library = 1, library_visibility = 'public', library_published_at = $now WHERE id = $id`,
+				{ $now: nowIso(), $id: dirId },
+			);
+			const dirRow = h.db.get<{ slug: string }>(
+				"SELECT slug FROM directories WHERE id = $id",
+				{ $id: dirId },
+			);
+
+			const relPath = "ef/01/lib.mp4";
+			mkdirSync(join(storageDir, "ef/01"), { recursive: true });
+			const payload = Buffer.from("library-media-bytes");
+			writeFileSync(join(storageDir, relPath), payload);
+
+			h.db.run(
+				`INSERT INTO files (owner_id, directory_id, original_filename, storage_path, size_bytes, stored_size_bytes, content_type, encryption_mode, created_at)
+         VALUES ($owner, $dir, 'lib.mp4', $path, $size, $size, 'video/mp4', 'none', $now)`,
+				{
+					$owner: alice.id,
+					$dir: dirId,
+					$path: relPath,
+					$size: payload.length,
+					$now: nowIso(),
+				},
+			);
+			const fileId =
+				h.db.get<{ id: number }>("SELECT last_insert_rowid() AS id")?.id ?? 0;
+
+			const colRes = await fetch(
+				`${h.baseUrl}/api/media/library/${encodeURIComponent(dirRow?.slug ?? "")}`,
+			);
+			expect(colRes.status).toBe(200);
+			const col = (await colRes.json()) as { ffmpeg_optimize_ready?: boolean };
+			expect(col.ffmpeg_optimize_ready).toBe(false);
+
+			// Unoptimized stream still works
+			const rawRes = await fetch(`${h.baseUrl}/api/media/stream/${fileId}`);
+			expect(rawRes.status).toBe(200);
+
+			// Optimized stream is blocked by the gate when disabled
+			const optRes = await fetch(
+				`${h.baseUrl}/api/media/stream/${fileId}?optimize=1`,
+			);
+			expect(optRes.status).toBe(403);
+		} finally {
+			if (prevStorage === undefined) delete process.env.FILEUPLOAD_STORAGE;
+			else process.env.FILEUPLOAD_STORAGE = prevStorage;
+			rmSync(storageDir, { recursive: true, force: true });
+		}
+	});
 });
