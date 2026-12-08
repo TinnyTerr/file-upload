@@ -10,6 +10,7 @@ import { createAppState } from "../../server/src/appState.ts";
 import { nowIso } from "../../server/src/db/rows.ts";
 import { createSqliteDb } from "../../server/src/db/sqlite.ts";
 import { parseFfprobeCodecs } from "../../server/src/storage/codecProbe.ts";
+import { buildFfmpegOptimizeArgs } from "../../server/src/watch/networkOptimize.ts";
 import { setupWebSockets } from "../../server/src/ws.ts";
 import { makeDirectory, makeUser, testSettings } from "./harness.ts";
 
@@ -481,5 +482,242 @@ describe("Watch Together (REST + WebSockets + Guests + Codecs)", () => {
 		expect(mkv?.mime).toBe('video/x-matroska; codecs="hvc1.2.4.L120.B0, ac-3"');
 		expect(mkv?.video[0]?.label).toBe("H.265 / HEVC Main10");
 		expect(mkv?.audio[0]?.label).toBe("AC-3");
+	});
+
+	test("personal file creates a public URL (or reuses existing) for guest streaming/downloads", async () => {
+		const storageDir = mkdtempSync(join(tmpdir(), "fupl-w2g-file-"));
+		const prevStorage = process.env.FILEUPLOAD_STORAGE;
+		process.env.FILEUPLOAD_STORAGE = storageDir;
+		try {
+			const h = await makeWsHarness();
+			activeHarness = h;
+
+			const alice = await makeUser(h.db, "alice_file", "user");
+			const bob = await makeUser(h.db, "bob_file", "user");
+			const relPath = "ab/cd/personal.mp4";
+			const fullPath = join(storageDir, relPath);
+			mkdirSync(join(storageDir, "ab/cd"), { recursive: true });
+			const payload = Buffer.from("personal-video-bytes-0123456789");
+			writeFileSync(fullPath, payload);
+			const sha = createHash("sha256").update(payload).digest("hex");
+
+			h.db.run(
+				`INSERT INTO content_blobs (sha256, storage_path, size_bytes, stored_size_bytes, ref_count, created_at)
+         VALUES ($sha, $path, $size, $size, 1, $now)`,
+				{
+					$sha: sha,
+					$path: relPath,
+					$size: payload.length,
+					$now: nowIso(),
+				},
+			);
+			const blobRow = h.db.get<{ id: number }>(
+				"SELECT last_insert_rowid() AS id",
+			);
+			h.db.run(
+				`INSERT INTO files (owner_id, directory_id, blob_id, original_filename, storage_path, size_bytes, stored_size_bytes, content_type, encryption_mode, created_at)
+         VALUES ($owner, NULL, $blob, 'clip.mp4', $path, $size, $size, 'video/mp4', 'none', $now)`,
+				{
+					$owner: alice.id,
+					$blob: blobRow?.id ?? null,
+					$path: relPath,
+					$size: payload.length,
+					$now: nowIso(),
+				},
+			);
+			const fileRow = h.db.get<{ id: number }>(
+				"SELECT last_insert_rowid() AS id",
+			);
+			const fileId = fileRow?.id ?? 0;
+
+			const aliceAuth = h.signIn(alice.id);
+			const createRes = await fetch(`${h.baseUrl}/api/w2g/rooms`, {
+				method: "POST",
+				headers: {
+					Cookie: aliceAuth.cookie,
+					"X-CSRF-Token": aliceAuth.csrf,
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify({ control_mode: "everyone" }),
+			});
+			const { code } = (await createRes.json()) as { code: string };
+
+			const { ws: wsAlice, queue: qAlice } = await connectWs(
+				`${h.wsUrl}/api/ws/w2g?code=${code}`,
+				aliceAuth.cookie,
+			);
+			await qAlice.nextMatch((m) => m.type === "room_state", "alice state");
+
+			// First load: no link exists yet -> creates a public link
+			wsAlice.send(
+				JSON.stringify({
+					type: "set_media",
+					media: { kind: "file", fileId },
+				}),
+			);
+			const loaded1 = await qAlice.nextMatch(
+				(m) => m.type === "media_update",
+				"first personal file load",
+			);
+			const media1 = loaded1.media as {
+				kind: string;
+				src: string;
+				downloadUrl: string;
+				shareSlug: string;
+			};
+			expect(media1.kind).toBe("file");
+			expect(media1.shareSlug).toBeTruthy();
+			expect(media1.src).toBe(`/api/file/${media1.shareSlug}/raw`);
+			expect(media1.downloadUrl).toBe(`/api/file/${media1.shareSlug}/raw`);
+
+			// Unauthenticated guest can stream & range-request via the public URL
+			const streamRes = await fetch(`${h.baseUrl}${media1.src}`, {
+				headers: { Range: "bytes=0-7" },
+			});
+			expect(streamRes.status).toBe(206);
+			expect(await streamRes.text()).toBe("personal");
+
+			// Second load: reuses the exact same active public link
+			wsAlice.send(
+				JSON.stringify({
+					type: "set_media",
+					media: { kind: "file", fileId },
+				}),
+			);
+			const loaded2 = await qAlice.nextMatch(
+				(m) => m.type === "media_update",
+				"second personal file load",
+			);
+			const media2 = loaded2.media as { shareSlug: string };
+			expect(media2.shareSlug).toBe(media1.shareSlug);
+			const linkCount = h.db.get<{ n: number }>(
+				"SELECT COUNT(*) AS n FROM links WHERE file_id = $fid",
+				{ $fid: fileId },
+			);
+			expect(linkCount?.n).toBe(1);
+
+			// Another non-master user cannot load Alice's personal file
+			const bobAuth = h.signIn(bob.id);
+			const { ws: wsBob, queue: qBob } = await connectWs(
+				`${h.wsUrl}/api/ws/w2g?code=${code}`,
+				bobAuth.cookie,
+			);
+			await qBob.nextMatch((m) => m.type === "room_state", "bob state");
+			wsBob.send(
+				JSON.stringify({
+					type: "set_media",
+					media: { kind: "file", fileId },
+				}),
+			);
+			const denied = await qBob.nextMatch(
+				(m) => m.type === "error" && m.code === "invalid_media",
+				"bob denied alice file",
+			);
+			expect(denied.message).toContain("Not entitled");
+
+			wsAlice.close(1000);
+			wsBob.close(1000);
+		} finally {
+			if (prevStorage === undefined) delete process.env.FILEUPLOAD_STORAGE;
+			else process.env.FILEUPLOAD_STORAGE = prevStorage;
+			rmSync(storageDir, { recursive: true, force: true });
+		}
+	});
+
+	test("FFmpeg network optimization gate enforces server config and chooses remux vs transcode", async () => {
+		// Pure argument builder check: H.264/AAC -> remux (+faststart), HEVC/AC-3 -> transcode
+		const mp4Codecs = parseFfprobeCodecs(
+			{
+				format: { format_name: "mp4" },
+				streams: [
+					{
+						index: 0,
+						codec_type: "video",
+						codec_name: "h264",
+						profile: "High",
+					},
+					{ index: 1, codec_type: "audio", codec_name: "aac", profile: "LC" },
+				],
+			},
+			"ok.mp4",
+		);
+		const remux = buildFfmpegOptimizeArgs("/in.mp4", "/out.mp4", mp4Codecs);
+		expect(remux.mode).toBe("remux");
+		expect(remux.args).toContain("copy");
+		expect(remux.args).toContain("+faststart");
+
+		const mkvCodecs = parseFfprobeCodecs(
+			{
+				format: { format_name: "matroska" },
+				streams: [
+					{
+						index: 0,
+						codec_type: "video",
+						codec_name: "hevc",
+						profile: "Main 10",
+						pix_fmt: "yuv420p10le",
+					},
+					{ index: 1, codec_type: "audio", codec_name: "ac3" },
+				],
+			},
+			"hdr.mkv",
+		);
+		const transcode = buildFfmpegOptimizeArgs("/in.mkv", "/out.mp4", mkvCodecs);
+		expect(transcode.mode).toBe("transcode");
+		expect(transcode.args).toContain("libx264");
+		expect(transcode.args).toContain("+faststart");
+
+		// Server gate disabled: capabilities reports false and set_media rejects optimizeForNetwork
+		const h = await makeWsHarness();
+		activeHarness = h;
+		h.state.settings.w2gFfmpegOptimize = false;
+
+		const capRes = await fetch(`${h.baseUrl}/api/w2g/capabilities`);
+		expect(capRes.status).toBe(200);
+		const cap = (await capRes.json()) as {
+			ffmpeg_optimize_enabled: boolean;
+			ffmpeg_ready: boolean;
+		};
+		expect(cap.ffmpeg_optimize_enabled).toBe(false);
+		expect(cap.ffmpeg_ready).toBe(false);
+
+		const alice = await makeUser(h.db, "alice_gate", "user");
+		h.db.run(
+			`INSERT INTO files (owner_id, directory_id, original_filename, storage_path, size_bytes, stored_size_bytes, content_type, encryption_mode, created_at)
+       VALUES ($owner, NULL, 'clip.mp4', 'ab/cd/clip.mp4', 100, 100, 'video/mp4', 'none', $now)`,
+			{ $owner: alice.id, $now: nowIso() },
+		);
+		const fileId =
+			h.db.get<{ id: number }>("SELECT last_insert_rowid() AS id")?.id ?? 0;
+
+		const auth = h.signIn(alice.id);
+		const createRes = await fetch(`${h.baseUrl}/api/w2g/rooms`, {
+			method: "POST",
+			headers: {
+				Cookie: auth.cookie,
+				"X-CSRF-Token": auth.csrf,
+			},
+		});
+		const { code } = (await createRes.json()) as { code: string };
+		const { ws, queue: q } = await connectWs(
+			`${h.wsUrl}/api/ws/w2g?code=${code}`,
+			auth.cookie,
+		);
+		await q.nextMatch((m) => m.type === "room_state", "state");
+
+		ws.send(
+			JSON.stringify({
+				type: "set_media",
+				media: { kind: "file", fileId, optimizeForNetwork: true },
+			}),
+		);
+		const err = await q.nextMatch(
+			(m) => m.type === "error" && m.code === "invalid_media",
+			"ffmpeg gate disabled error",
+		);
+		expect(String(err.message)).toContain(
+			"FFmpeg network optimization is disabled",
+		);
+		ws.close(1000);
 	});
 });

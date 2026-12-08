@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
 	AlertCircle,
 	AlertTriangle,
@@ -13,6 +14,7 @@ import {
 	RefreshCw,
 	Send,
 	ShieldCheck,
+	Sparkles,
 	Users,
 	Volume2,
 	Wifi,
@@ -49,6 +51,7 @@ import {
 	checkMediaCompatibility,
 	type MediaCompatibilityReport,
 } from "../lib/mediaCompatibility";
+import { watchService } from "../services/watchService";
 import type { WatchPlaybackState } from "../types";
 import { MediaPickerDialog } from "./MediaPickerDialog";
 import { GUEST_NAME_STORAGE_KEY, RoomSelector } from "./RoomSelector";
@@ -254,6 +257,28 @@ function WatchRoomView({
 	const canControl = Boolean(
 		room && (isHost || room.controlMode === "everyone"),
 	);
+	const capabilitiesQuery = useQuery({
+		queryKey: ["w2g", "capabilities"],
+		queryFn: watchService.capabilities,
+		staleTime: 60_000,
+	});
+	const ffmpegReady = capabilitiesQuery.data?.ffmpeg_ready ?? false;
+	const canToggleOptimize = Boolean(
+		canControl &&
+			ffmpegReady &&
+			room?.media &&
+			(room.media.kind === "library" || room.media.kind === "file") &&
+			room.media.fileId,
+	);
+	const handleToggleOptimize = () => {
+		const m = room?.media;
+		if (!m?.fileId || (m.kind !== "library" && m.kind !== "file")) return;
+		sendSetMedia({
+			kind: m.kind,
+			fileId: m.fileId,
+			optimizeForNetwork: !m.optimized,
+		});
+	};
 	const inviteUrl = `${window.location.origin}/w2g?code=${encodeURIComponent(code)}`;
 
 	const activeVideoSrc = localSource?.objectUrl ?? room?.media?.src;
@@ -760,6 +785,19 @@ function WatchRoomView({
 									</Badge>
 								)}
 
+								{room.media.optimized && (
+									<Badge
+										variant="secondary"
+										className="gap-1 border-primary/30 bg-primary/15 text-[11px] text-primary"
+									>
+										<Sparkles className="size-3" aria-hidden="true" />
+										FFmpeg{" "}
+										{room.media.optimizeMode === "remux"
+											? "faststart"
+											: "optimized"}
+									</Badge>
+								)}
+
 								{room.media.sizeBytes ? (
 									<span className="font-mono text-muted-foreground tabular-nums">
 										{formatBytes(room.media.sizeBytes)}
@@ -822,6 +860,20 @@ function WatchRoomView({
 							</div>
 
 							<div className="flex flex-wrap items-center gap-2">
+								{canToggleOptimize && (
+									<Button
+										type="button"
+										size="sm"
+										variant={room.media.optimized ? "secondary" : "outline"}
+										className="h-7 px-2.5 text-xs"
+										onClick={handleToggleOptimize}
+									>
+										<Sparkles className="size-3.5" aria-hidden="true" />
+										{room.media.optimized
+											? "Use original"
+											: "Optimize for network"}
+									</Button>
+								)}
 								<input
 									ref={fileInputRef}
 									type="file"

@@ -1,5 +1,9 @@
 import { api } from "../../../config/api";
-import type { WatchControlMode, WatchRoomSummary } from "../types";
+import type {
+	WatchCapabilities,
+	WatchControlMode,
+	WatchRoomSummary,
+} from "../types";
 
 export interface CreateRoomResponse {
 	code: string;
@@ -7,6 +11,8 @@ export interface CreateRoomResponse {
 }
 
 export const watchService = {
+	capabilities: () => api.get<WatchCapabilities>("/w2g/capabilities"),
+
 	listRooms: () =>
 		api.get<{ rooms: WatchRoomSummary[] }>("/w2g/rooms").then((r) => r.rooms),
 

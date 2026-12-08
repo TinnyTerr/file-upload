@@ -2,8 +2,16 @@ import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { WebSocket } from "ws";
 import type { AppState } from "../appState.ts";
+import { getMasterKey } from "../config.ts";
 import { resolveFileEncryption } from "../crypto/effectiveEncryption.ts";
-import type { DirectoryRow, FileRow, UserRow } from "../db/rows.ts";
+import { openBox } from "../crypto/secretbox.ts";
+import {
+	type DirectoryRow,
+	type FileRow,
+	nowIso,
+	type UserRow,
+} from "../db/rows.ts";
+import { newSlug } from "../links.ts";
 import { getLogger } from "../logging.ts";
 import { ensurePermissions } from "../permissions.ts";
 import {
@@ -11,7 +19,15 @@ import {
 	probeMediaCodecs,
 } from "../storage/codecProbe.ts";
 import { safeJoin, storageRoot } from "../storage/paths.ts";
-import { isDirectlyStreamable } from "../storage/streaming.ts";
+import {
+	ensureBlobAvailable,
+	isDirectlyStreamable,
+} from "../storage/streaming.ts";
+import {
+	isFfmpegAvailable,
+	type OptimizeMode,
+	optimizeMediaForNetwork,
+} from "./networkOptimize.ts";
 
 const log = getLogger("app.watch");
 
@@ -24,11 +40,12 @@ const DEFAULT_EMPTY_TTL_MS = 24 * 60 * 60 * 1000;
 export type WatchControlMode = "host" | "everyone";
 
 export interface WatchMedia {
-	kind: "library" | "url";
+	kind: "library" | "file" | "url";
 	src: string;
 	downloadUrl?: string | null;
 	title: string;
 	fileId?: number;
+	shareSlug?: string;
 	collectionSlug?: string;
 	collectionTitle?: string;
 	contentType?: string;
@@ -37,6 +54,8 @@ export interface WatchMedia {
 	sha256?: string | null;
 	codecs?: MediaCodecProfile | null;
 	seekable: boolean;
+	optimized?: boolean;
+	optimizeMode?: OptimizeMode;
 }
 
 export interface WatchPlaybackState {
@@ -102,6 +121,8 @@ export interface WatchRoom {
 	hostUsername: string;
 	controlMode: WatchControlMode;
 	media: WatchMedia | null;
+	/** Local path of the cached FFmpeg network-optimized MP4 for the current media, if any. */
+	optimizedFilePath: string | null;
 	playback: WatchPlaybackState;
 	participants: Map<string, WatchParticipant>;
 	chat: WatchChatMessage[];
@@ -197,6 +218,7 @@ export class WatchRoomManager {
 			hostUsername: host.username,
 			controlMode: opts.controlMode === "everyone" ? "everyone" : "host",
 			media: null,
+			optimizedFilePath: null,
 			playback: {
 				playing: false,
 				position: 0,
@@ -669,6 +691,7 @@ export class WatchRoomManager {
 				}
 				const updatedAt = Date.now();
 				room.media = resolved.media;
+				room.optimizedFilePath = resolved.optimizedFilePath;
 				room.playback = {
 					playing: false,
 					position: 0,
@@ -779,19 +802,122 @@ export class WatchRoomManager {
 		});
 	}
 
+	private ensurePublicLinkSlug(state: AppState, fileId: number): string {
+		const now = nowIso();
+		const existing = state.db.get<{ slug: string }>(
+			`SELECT slug FROM links
+       WHERE file_id = $fileId AND active = 1
+         AND max_uses IS NULL
+         AND (expires_at IS NULL OR expires_at > $now)
+       ORDER BY id ASC LIMIT 1`,
+			{ $fileId: fileId, $now: now },
+		);
+		if (existing?.slug) return existing.slug;
+
+		const slug = newSlug();
+		state.db.run(
+			`INSERT INTO links (file_id, slug, use_count, active, created_at)
+       VALUES ($fileId, $slug, 0, 1, $now)`,
+			{ $fileId: fileId, $slug: slug, $now: now },
+		);
+		return slug;
+	}
+
+	private async maybeOptimizeForNetwork(
+		file: FileRow,
+		blob: BlobWatchRow | undefined,
+		codecs: MediaCodecProfile | null,
+		state: AppState,
+		optimizeRequested: boolean,
+	): Promise<
+		| { ok: true; optimized: false }
+		| {
+				ok: true;
+				optimized: true;
+				outputPath: string;
+				mode: OptimizeMode;
+				sizeBytes: number;
+				sha256: string;
+				codecs: MediaCodecProfile | null;
+		  }
+		| { ok: false; message: string }
+	> {
+		if (!optimizeRequested) return { ok: true, optimized: false };
+
+		if (!state.settings.w2gFfmpegOptimize) {
+			return {
+				ok: false,
+				message: "FFmpeg network optimization is disabled on this server",
+			};
+		}
+		if (!isFfmpegAvailable()) {
+			return {
+				ok: false,
+				message: "FFmpeg is not installed on this server",
+			};
+		}
+		if (!isDirectlyStreamable(state.db, file)) {
+			return {
+				ok: false,
+				message: "Only untransformed files can be optimized with FFmpeg",
+			};
+		}
+
+		let fullPath: string;
+		try {
+			fullPath = safeJoin(storageRoot(), file.storage_path);
+		} catch {
+			return { ok: false, message: "Invalid storage path" };
+		}
+		if (!existsSync(fullPath)) {
+			await ensureBlobAvailable(state, file, fullPath);
+		}
+		if (!existsSync(fullPath)) {
+			return {
+				ok: false,
+				message: "Media file is not available on disk for optimization",
+			};
+		}
+
+		const cacheKey = blob?.sha256
+			? blob.sha256.slice(0, 32)
+			: `file-${file.id}-${file.size_bytes}`;
+		const result = await optimizeMediaForNetwork(fullPath, cacheKey, codecs);
+		if (!result.ok) return result;
+
+		let optCodecs: MediaCodecProfile | null = null;
+		try {
+			optCodecs = await probeMediaCodecs(result.outputPath, "optimized.mp4");
+		} catch {
+			// Non-fatal
+		}
+		return {
+			ok: true,
+			optimized: true,
+			outputPath: result.outputPath,
+			mode: result.mode,
+			sizeBytes: result.sizeBytes,
+			sha256: result.sha256,
+			codecs: optCodecs ?? codecs,
+		};
+	}
+
 	private async resolveMediaPayload(
 		room: WatchRoom,
 		raw: unknown,
 		user: UserRow | null,
 		state: AppState,
 	): Promise<
-		{ ok: true; media: WatchMedia | null } | { ok: false; message: string }
+		| { ok: true; media: WatchMedia | null; optimizedFilePath: string | null }
+		| { ok: false; message: string }
 	> {
-		if (raw === null) return { ok: true, media: null };
+		if (raw === null) return { ok: true, media: null, optimizedFilePath: null };
 		if (!raw || typeof raw !== "object") {
 			return { ok: false, message: "Invalid media payload" };
 		}
 		const input = raw as Record<string, unknown>;
+		const optimizeRequested = input.optimizeForNetwork === true;
+
 		if (input.kind === "library") {
 			const fileId =
 				typeof input.fileId === "number" && Number.isInteger(input.fileId)
@@ -846,23 +972,146 @@ export class WatchRoomManager {
 				}
 			}
 
+			const opt = await this.maybeOptimizeForNetwork(
+				file,
+				blob,
+				codecs,
+				state,
+				optimizeRequested,
+			);
+			if (!opt.ok) return opt;
+
 			const roomParam = `room=${encodeURIComponent(room.code)}`;
+			const baseSrc = `/api/media/stream/${file.id}?${roomParam}`;
+			const optSrc = `/api/w2g/rooms/${encodeURIComponent(room.code)}/optimized`;
+
 			return {
 				ok: true,
+				optimizedFilePath: opt.optimized ? opt.outputPath : null,
 				media: {
 					kind: "library",
-					src: `/api/media/stream/${file.id}?${roomParam}`,
-					downloadUrl: `/api/media/stream/${file.id}?${roomParam}&download=1`,
+					src: opt.optimized ? optSrc : baseSrc,
+					downloadUrl: opt.optimized
+						? `${optSrc}?download=1`
+						: `${baseSrc}&download=1`,
 					title: file.original_filename,
 					fileId: file.id,
 					collectionSlug: dir.slug,
 					collectionTitle: dir.title,
-					contentType: file.content_type,
+					contentType: opt.optimized ? "video/mp4" : file.content_type,
 					durationSeconds: blob?.media_duration_seconds ?? null,
-					sizeBytes: file.size_bytes,
-					sha256: blob?.sha256 ?? null,
-					codecs,
-					seekable: isDirectlyStreamable(state.db, file),
+					sizeBytes: opt.optimized ? opt.sizeBytes : file.size_bytes,
+					sha256: opt.optimized ? opt.sha256 : (blob?.sha256 ?? null),
+					codecs: opt.optimized ? opt.codecs : codecs,
+					seekable: opt.optimized ? true : isDirectlyStreamable(state.db, file),
+					optimized: opt.optimized,
+					optimizeMode: opt.optimized ? opt.mode : undefined,
+				},
+			};
+		}
+
+		if (input.kind === "file") {
+			if (!user) {
+				return {
+					ok: false,
+					message: "Sign in to load files from your account",
+				};
+			}
+			const fileId =
+				typeof input.fileId === "number" && Number.isInteger(input.fileId)
+					? input.fileId
+					: null;
+			if (!fileId) return { ok: false, message: "Invalid file ID" };
+			const file = state.db.get<FileRow>("SELECT * FROM files WHERE id = $id", {
+				$id: fileId,
+			});
+			if (!file) return { ok: false, message: "File not found" };
+			if (file.owner_id !== user.id && user.role !== "master") {
+				return { ok: false, message: "Not entitled to play this file" };
+			}
+			if (!isPlayableContentType(file.content_type)) {
+				return {
+					ok: false,
+					message: "Only video and audio files can be played in Watch Together",
+				};
+			}
+
+			const eff = resolveFileEncryption(state.db, file);
+			if (eff.mode === "client" || eff.mode === "sealed") {
+				return {
+					ok: false,
+					message:
+						"End-to-end encrypted files cannot be streamed in Watch Together",
+				};
+			}
+			let ekSuffix = "";
+			if (eff.mode === "server") {
+				if (eff.passwordLocked || !eff.accessBlob) {
+					return {
+						ok: false,
+						message:
+							"Password-protected files cannot be streamed in Watch Together",
+					};
+				}
+				const accessKey = openBox(
+					getMasterKey(state.settings),
+					Buffer.from(eff.accessBlob),
+				).toString("utf-8");
+				ekSuffix = `?ek=${encodeURIComponent(accessKey)}`;
+			}
+
+			const blob = file.blob_id
+				? state.db.get<BlobWatchRow>(
+						"SELECT media_duration_seconds, sha256 FROM content_blobs WHERE id = $id",
+						{ $id: file.blob_id },
+					)
+				: undefined;
+
+			let codecs: MediaCodecProfile | null = null;
+			if (isDirectlyStreamable(state.db, file)) {
+				try {
+					const fullPath = safeJoin(storageRoot(), file.storage_path);
+					if (existsSync(fullPath)) {
+						codecs = await probeMediaCodecs(fullPath, file.original_filename);
+					}
+				} catch {
+					// Non-fatal
+				}
+			}
+
+			const opt = await this.maybeOptimizeForNetwork(
+				file,
+				blob,
+				codecs,
+				state,
+				optimizeRequested,
+			);
+			if (!opt.ok) return opt;
+
+			// Reuse an existing active public link or create one so everyone in the
+			// room (including guests) can stream and download directly.
+			const slug = this.ensurePublicLinkSlug(state, file.id);
+			const publicRawUrl = `/api/file/${encodeURIComponent(slug)}/raw${ekSuffix}`;
+			const optSrc = `/api/w2g/rooms/${encodeURIComponent(room.code)}/optimized`;
+
+			return {
+				ok: true,
+				optimizedFilePath: opt.optimized ? opt.outputPath : null,
+				media: {
+					kind: "file",
+					src: opt.optimized ? optSrc : publicRawUrl,
+					downloadUrl: opt.optimized ? `${optSrc}?download=1` : publicRawUrl,
+					title: file.original_filename,
+					fileId: file.id,
+					shareSlug: slug,
+					contentType: opt.optimized ? "video/mp4" : file.content_type,
+					durationSeconds: blob?.media_duration_seconds ?? null,
+					sizeBytes: opt.optimized ? opt.sizeBytes : file.size_bytes,
+					sha256: opt.optimized ? opt.sha256 : (blob?.sha256 ?? null),
+					codecs: opt.optimized ? opt.codecs : codecs,
+					seekable: opt.optimized ? true : isDirectlyStreamable(state.db, file),
+					optimized: opt.optimized,
+					optimizeMode: opt.optimized ? opt.mode : undefined,
 				},
 			};
 		}
@@ -892,6 +1141,7 @@ export class WatchRoomManager {
 				) || parsed.hostname;
 			return {
 				ok: true,
+				optimizedFilePath: null,
 				media: {
 					kind: "url",
 					src: parsed.toString(),

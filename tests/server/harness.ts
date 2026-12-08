@@ -53,6 +53,7 @@ export function testSettings(overrides: Partial<Settings> = {}): Settings {
 		realDebridEnabled: false,
 		discordClientId: "",
 		discordClientSecret: "",
+		w2gFfmpegOptimize: true,
 		...overrides,
 	};
 }

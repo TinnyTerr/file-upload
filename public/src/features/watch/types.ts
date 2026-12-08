@@ -24,11 +24,12 @@ export interface MediaCodecProfile {
 }
 
 export interface WatchMedia {
-	kind: "library" | "url";
+	kind: "library" | "file" | "url";
 	src: string;
 	downloadUrl?: string | null;
 	title: string;
 	fileId?: number;
+	shareSlug?: string;
 	collectionSlug?: string;
 	collectionTitle?: string;
 	contentType?: string;
@@ -37,12 +38,21 @@ export interface WatchMedia {
 	sha256?: string | null;
 	codecs?: MediaCodecProfile | null;
 	seekable: boolean;
+	optimized?: boolean;
+	optimizeMode?: "remux" | "transcode";
 }
 
 export type WatchMediaInput =
-	| { kind: "library"; fileId: number }
+	| { kind: "library"; fileId: number; optimizeForNetwork?: boolean }
+	| { kind: "file"; fileId: number; optimizeForNetwork?: boolean }
 	| { kind: "url"; url: string; title?: string }
 	| null;
+
+export interface WatchCapabilities {
+	ffmpeg_optimize_enabled: boolean;
+	ffmpeg_available: boolean;
+	ffmpeg_ready: boolean;
+}
 
 export interface WatchPlaybackState {
 	playing: boolean;
