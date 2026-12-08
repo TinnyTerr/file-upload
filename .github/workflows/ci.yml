@@ -51,6 +51,5 @@ jobs:
       - name: Build (throwaway output)
         run: |
           OUT=$(mktemp -d)
-          bun run tailwindcss -i ./public/src/index.css -o "$OUT/output.css" --minify
           OUT_DIR="$OUT" bun run build.ts
           rm -rf "$OUT"

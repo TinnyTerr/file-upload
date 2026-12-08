@@ -5,7 +5,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "export FILEUPLOAD_CONFIG=$PWD/data/app.env; bun --watch server/src/index.ts",
-		"build": "rm -rf dist && bun run tailwindcss -i ./public/src/index.css -o ./dist/output.css --minify && bun run build.ts && ./scripts/tag-build.sh",
+		"build": "rm -rf dist && bun run build.ts && ./scripts/tag-build.sh",
 		"start": "bun run build && bun server/src/index.ts",
 		"typecheck": "tsc -p public/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit",
 		"test": "bun test ./tests/client && bun test ./tests/server",

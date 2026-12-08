@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import tailwind from "bun-plugin-tailwind";
 
 const ENTRYPOINT = "public/index.html";
 const OUT_DIR = process.env.OUT_DIR ?? "dist";
@@ -55,9 +56,11 @@ async function buildFrontend() {
 	const result = await Bun.build({
 		entrypoints: [ENTRYPOINT],
 		outdir: OUT_DIR,
+		publicPath: "/",
 		minify: true,
 		splitting: true,
 		plugins: [
+			tailwind,
 			{
 				name: "bun-markdown",
 				setup(build) {
