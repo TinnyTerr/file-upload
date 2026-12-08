@@ -6,8 +6,8 @@
 	"scripts": {
 		"dev": "bun --watch src/index.ts",
 		"start": "bun src/index.ts",
-		"test": "bun test ./tests",
-		"test:coverage": "bun test ./tests --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
+		"test": "bun test ../tests/server",
+		"test:coverage": "bun test ../tests/server --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
 		"typecheck": "tsc -p tsconfig.json --noEmit"
 	},
 	"dependencies": {

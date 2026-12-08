@@ -172,11 +172,11 @@ function precompress() {
 				[constants.BROTLI_PARAM_SIZE_HINT]: buf.length,
 			},
 		});
-		const brSize = br.length < buf.length ? br.length : buf.length;
+		const brSize = Math.min(br.length, buf.length);
 		if (br.length < buf.length) writeFileSync(`${filePath}.br`, br);
 
 		const gz = gzipSync(buf, { level: 9 });
-		const gzSize = gz.length < buf.length ? gz.length : buf.length;
+		const gzSize = Math.min(gz.length, buf.length);
 		if (gz.length < buf.length) writeFileSync(`${filePath}.gz`, gz);
 
 		totalRaw += buf.length;

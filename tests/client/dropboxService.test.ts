@@ -90,7 +90,10 @@ test("no request in the client bypasses the /api prefix", () => {
 	]) {
 		// Resolved against this file: a bare `bun test` from the repo root runs
 		// these with the wrong cwd.
-		const source = readFileSync(resolve(import.meta.dir, "..", path), "utf8");
+		const source = readFileSync(
+			resolve(import.meta.dir, "../../public", path),
+			"utf8",
+		);
 		for (const [, url] of source.matchAll(
 			/\.open\(\s*"[A-Z]+"\s*,\s*([^)]+)\)/g,
 		)) {

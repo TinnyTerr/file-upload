@@ -8,8 +8,8 @@
 		"build": "tsc -b && vite build",
 		"build:prod": "bun run build.ts",
 		"typecheck": "tsc -b --noEmit",
-		"test": "bun test ./tests",
-		"test:coverage": "bun test ./tests --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
+		"test": "bun test ../tests/client",
+		"test:coverage": "bun test ../tests/client --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
 		"test:crypto": "bun ../public/scripts/fupl-vectors.mjs",
 		"preview": "vite preview"
 	},

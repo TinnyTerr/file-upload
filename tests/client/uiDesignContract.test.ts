@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 // Resolved against this file, not the cwd: a bare `bun test` from the repo root
 // globs both workspaces and runs these with the wrong working directory.
 const read = (path: string) =>
-	readFileSync(resolve(import.meta.dir, "..", path), "utf8");
+	readFileSync(resolve(import.meta.dir, "../../public", path), "utf8");
 
 describe("UI design contracts", () => {
 	test("brand tagline uses the requested product slogan", () => {

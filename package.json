@@ -2,6 +2,10 @@
 	"name": "fileupload",
 	"private": true,
 	"version": "0.14.0",
+	"workspaces": [
+		"client",
+		"server"
+	],
 	"scripts": {
 		"dev": "export FILEUPLOAD_CONFIG=$PWD/data/app.env; bun --cwd=server run dev & bun --cwd=client run dev & wait",
 		"build": "rm -rf dist && bun run tailwindcss -i ./public/src/index.css -o ./dist/output.css --minify && bun run build.ts && ./scripts/tag-build.sh",
