@@ -29,6 +29,7 @@ export interface UserRow {
 	webauthn_user_handle: string | null;
 	created_at: string;
 	updated_at: string;
+	tracking?: number;
 }
 
 export function isUserBanned(

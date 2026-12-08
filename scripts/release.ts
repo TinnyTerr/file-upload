@@ -13,7 +13,7 @@ const sh = (cmd: string[]) => {
 	return r.exitCode === 0 ? r.stdout.toString().trim() : "";
 };
 
-const FILES = ["package.json", "client/package.json", "server/package.json"];
+const FILES = ["package.json"];
 const last = sh([
 	"git",
 	"describe",

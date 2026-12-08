@@ -16,7 +16,7 @@ import { getLogger } from "./logging.ts";
  * `bun run build` is still picked up without restarting the server, but a
  * hot public page no longer costs a synchronous read per request. */
 const REPO_ROOT = join(import.meta.dir, "..", "..");
-export const SPA_DIR = join(REPO_ROOT, "public");
+export const SPA_DIR = join(REPO_ROOT, "dist");
 const SPA_INDEX = join(SPA_DIR, "index.html");
 const ASSETS_DIR = join(SPA_DIR, "assets");
 

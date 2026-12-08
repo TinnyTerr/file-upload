@@ -54,13 +54,13 @@ flowchart LR
 
 ## 2. Scheduled jobs (cluster ones)
 
-| Job | Every | Talks to | Does |
-|---|---|---|---|
-| `cluster_heartbeat` | 60 s | `POST /heartbeat` on every known peer | refresh disk/role/epoch, mark unreachable `active=0`, learn higher epochs, reset master-silence timer |
-| `cluster_election_liveness` | 15 s | nobody, unless it calls an election | if follower and silent > 90 s: jitter 0–1.5 s, re-check, `runElection` |
-| `cluster_sync_check` | 5 min | `GET /digest` on active peers | compare hashes → `cluster.sync_mismatch`; two masters at one epoch → `cluster.split_brain_detected` |
-| `cluster_cache_eviction` | 10 min | `confirmedElsewhere` against a `full` peer | `REPLICATION_MODE=cache` only: LRU-delete blobs over `CACHE_MAX_BYTES`, never the only copy |
-| firehose reconcile | 5 s | — | start/stop one poller per active peer; each polls every 1 s, backs off ×2 up to 30 s |
+| Job                         | Every  | Talks to                                   | Does                                                                                                  |
+| --------------------------- | ------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `cluster_heartbeat`         | 60 s   | `POST /heartbeat` on every known peer      | refresh disk/role/epoch, mark unreachable `active=0`, learn higher epochs, reset master-silence timer |
+| `cluster_election_liveness` | 15 s   | nobody, unless it calls an election        | if follower and silent > 90 s: jitter 0–1.5 s, re-check, `runElection`                                |
+| `cluster_sync_check`        | 5 min  | `GET /digest` on active peers              | compare hashes → `cluster.sync_mismatch`; two masters at one epoch → `cluster.split_brain_detected`   |
+| `cluster_cache_eviction`    | 10 min | `confirmedElsewhere` against a `full` peer | `REPLICATION_MODE=cache` only: LRU-delete blobs over `CACHE_MAX_BYTES`, never the only copy           |
+| firehose reconcile          | 5 s    | —                                          | start/stop one poller per active peer; each polls every 1 s, backs off ×2 up to 30 s                  |
 
 ## 3. Joining
 
@@ -210,13 +210,13 @@ sequenceDiagram
 
 ## 8. Which endpoint is which
 
-| Endpoint (`/api/cluster`) | Caller | Part of |
-|---|---|---|
-| `POST /join` | new node → master | join |
-| `POST /heartbeat`, `GET /ping` | scheduler | liveness, epoch gossip |
-| `GET /digest` | scheduler | drift and split-brain check |
-| `POST /reserve`, `POST /replicate` | uploader | announce-id replication |
-| `GET /export` | any node that diverged or joined | rebase from master |
-| `GET /blobs/:sha` | any node that missed a read | blob fetch-on-miss, cache confirm |
-| `POST /vote-request`, `POST /master-assumed` | candidate | election |
-| `GET /api/admin/cluster/events`, `WS /firehose`, `GET /node-logs` | peers, admin UI | events, remote logs |
+| Endpoint (`/api/cluster`)                                         | Caller                           | Part of                           |
+| ----------------------------------------------------------------- | -------------------------------- | --------------------------------- |
+| `POST /join`                                                      | new node → master                | join                              |
+| `POST /heartbeat`, `GET /ping`                                    | scheduler                        | liveness, epoch gossip            |
+| `GET /digest`                                                     | scheduler                        | drift and split-brain check       |
+| `POST /reserve`, `POST /replicate`                                | uploader                         | announce-id replication           |
+| `GET /export`                                                     | any node that diverged or joined | rebase from master                |
+| `GET /blobs/:sha`                                                 | any node that missed a read      | blob fetch-on-miss, cache confirm |
+| `POST /vote-request`, `POST /master-assumed`                      | candidate                        | election                          |
+| `GET /api/admin/cluster/events`, `WS /firehose`, `GET /node-logs` | peers, admin UI                  | events, remote logs               |

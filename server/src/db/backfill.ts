@@ -18,5 +18,6 @@ export function ensureColumn(
 		.query(`PRAGMA table_info(${table})`)
 		.all() as ColumnInfoRow[];
 	if (columns.some((c) => c.name === column)) return;
-	sqlite.exec(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+	sqlite.run(`ALTER TABLE ${table}
+		ADD COLUMN ${ddl}`);
 }

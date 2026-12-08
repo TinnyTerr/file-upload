@@ -5,7 +5,7 @@ on:
   pull_request:
 
 jobs:
-  server-typecheck:
+  typecheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -13,10 +13,9 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - working-directory: server
-        run: bun run typecheck
+      - run: bun run typecheck
 
-  server-test:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,15 +23,14 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - working-directory: server
-        run: bun run test:coverage
+      - run: bun run test:coverage
       - uses: actions/upload-artifact@v4
         with:
-          name: coverage-server
-          path: server/coverage/lcov.info
+          name: coverage
+          path: coverage/lcov.info
+      - run: bun run test:crypto
 
-
-  server-biome:
+  biome:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -40,10 +38,9 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - working-directory: server
-        run: bunx @biomejs/biome check .
+      - run: bun run lint
 
-  client-build:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -51,39 +48,9 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - working-directory: client
-        run: bun run typecheck
       - name: Build (throwaway output)
-        working-directory: client
         run: |
           OUT=$(mktemp -d)
-          bunx vite build --outDir "$OUT"
+          bun run tailwindcss -i ./public/src/index.css -o "$OUT/output.css" --minify
+          OUT_DIR="$OUT" bun run build.ts
           rm -rf "$OUT"
-
-  client-test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
-      - working-directory: client
-        run: bun run test:coverage
-      - uses: actions/upload-artifact@v4
-        with:
-          name: coverage-client
-          path: client/coverage/lcov.info
-      - working-directory: client
-        run: bun run test:crypto
-
-  client-biome:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-      - run: bun install --frozen-lockfile
-      - working-directory: client
-        run: bunx @biomejs/biome check .

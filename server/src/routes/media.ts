@@ -61,6 +61,7 @@ import { BYTES_HEADERS } from "../middleware/securityHeaders.ts";
 import { ensurePermissions } from "../permissions.ts";
 import { requireCsrf } from "../security/csrf.ts";
 import { COOKIE_NAME } from "../security/sessions.ts";
+import { probeMediaCodecs } from "../storage/codecProbe.ts";
 import { backfillMediaInfo } from "../storage/mediaProbe.ts";
 import { safeJoin, storageRoot } from "../storage/paths.ts";
 import {
@@ -71,6 +72,10 @@ import {
 	statOrNull,
 } from "../storage/streaming.ts";
 import { getOrCreateThumbnail, serveCachedJpeg } from "../storage/thumbnail.ts";
+import {
+	isFfmpegAvailable,
+	optimizeMediaForNetwork,
+} from "../watch/networkOptimize.ts";
 
 const log = getLogger("app.routes.media");
 const CHUNK = 256 * 1024;
@@ -264,9 +269,26 @@ function authorizeStream(
 	f: FileRow,
 	dir: DirectoryRow,
 ):
-	| { ok: true; keyRow: MediaPlayKeyRow | null }
+	| { ok: true; keyRow: MediaPlayKeyRow | null; w2gRoomCode?: string }
 	| { ok: false; error: HttpError } {
 	if (dir.library_visibility === "public") return { ok: true, keyRow: null };
+
+	// Watch Together room code: grants unauthenticated guests stream/download
+	// access strictly to the file currently loaded in that active room, provided
+	// the room's host is still entitled to watch it.
+	const roomCode = typeof req.query.room === "string" ? req.query.room : null;
+	if (roomCode) {
+		const room = state.watchRooms.authorizesLibraryFile(roomCode, f.id);
+		if (room) {
+			const hostUser = state.db.get<UserRow>(
+				"SELECT * FROM users WHERE id = $id",
+				{ $id: room.hostUserId },
+			);
+			if (hostUser && canWatch(state, dir, hostUser)) {
+				return { ok: true, keyRow: null, w2gRoomCode: room.code };
+			}
+		}
+	}
 
 	const token = typeof req.query.k === "string" ? req.query.k : null;
 	if (token) {
@@ -392,7 +414,11 @@ export function mediaRouter(state: AppState): Router {
 			// title shouldn't be discoverable by slug-guessing.
 			throw new HttpError(404, "not found");
 		}
-		res.json(serializeCollection(db, dir, viewer, { withEntries: true }));
+		res.json({
+			...serializeCollection(db, dir, viewer, { withEntries: true }),
+			ffmpeg_optimize_ready:
+				state.settings.w2gFfmpegOptimize && isFfmpegAvailable(),
+		});
 	});
 
 	/** Cover art. Small cached JPEG, same generator as share-link thumbnails. */
@@ -530,21 +556,78 @@ export function mediaRouter(state: AppState): Router {
 			recordAudit(db, {
 				actor: auth.keyRow
 					? `playkey:${auth.keyRow.id}`
-					: (optionalViewer(state, req)?.username ?? "anonymous"),
+					: (optionalViewer(state, req)?.username ??
+						(auth.w2gRoomCode ? `w2g:${auth.w2gRoomCode}` : "anonymous")),
 				action: "media.streamed",
 				target: `file:${f.id}`,
 				ip: clientIp(state, req),
 			});
 
+			const wantsDownload =
+				req.query.download === "1" || req.query.download === "true";
+			const wantsOptimize =
+				req.query.optimize === "1" || req.query.optimize === "true";
+
+			// Optional FFmpeg network-optimization gate: remuxes or transcodes
+			// library media to a faststart MP4 for smoother streaming/seeking.
+			let streamPath = fullPath;
+			let contentType = f.content_type || "application/octet-stream";
+			let downloadName = f.original_filename;
+			if (wantsOptimize) {
+				if (!state.settings.w2gFfmpegOptimize) {
+					throw new HttpError(
+						403,
+						"FFmpeg network optimization is disabled on this server",
+					);
+				}
+				if (!isFfmpegAvailable()) {
+					throw new HttpError(503, "FFmpeg is not installed on this server");
+				}
+				if (!isDirectlyStreamable(db, f)) {
+					throw new HttpError(
+						409,
+						"only untransformed files can be optimized with FFmpeg",
+					);
+				}
+				const blob = f.blob_id
+					? db.get<{ sha256: string | null }>(
+							"SELECT sha256 FROM content_blobs WHERE id = $id",
+							{ $id: f.blob_id },
+						)
+					: undefined;
+				const cacheKey = blob?.sha256
+					? blob.sha256.slice(0, 32)
+					: `file-${f.id}-${f.size_bytes}`;
+				let codecs = null;
+				try {
+					codecs = await probeMediaCodecs(fullPath, f.original_filename);
+				} catch {
+					// Non-fatal
+				}
+				const opt = await optimizeMediaForNetwork(fullPath, cacheKey, codecs);
+				if (!opt.ok) throw new HttpError(500, opt.message);
+				streamPath = opt.outputPath;
+				contentType = "video/mp4";
+				downloadName = `${f.original_filename.replace(/\.[^.]+$/, "")}-optimized.mp4`;
+			}
+
+			const safeFilename = downloadName.replace(/["\\\r\n]/g, "_");
 			const headers: Record<string, string> = {
 				...BYTES_HEADERS,
-				"Content-Type": f.content_type || "application/octet-stream",
-				"Cache-Control": "private, no-store",
+				"Content-Type": contentType,
+				"Cache-Control": wantsOptimize
+					? "private, max-age=3600"
+					: "private, no-store",
+				...(wantsDownload
+					? {
+							"Content-Disposition": `attachment; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(downloadName)}`,
+						}
+					: {}),
 			};
 
-			// Untransformed on disk: honour Range so the player can seek.
-			if (isDirectlyStreamable(db, f)) {
-				const fileSize = statOrNull(fullPath)?.size ?? f.stored_size_bytes;
+			// Untransformed on disk (or FFmpeg-optimized MP4): honour Range so the player can seek.
+			if (wantsOptimize || isDirectlyStreamable(db, f)) {
+				const fileSize = statOrNull(streamPath)?.size ?? f.stored_size_bytes;
 				const rangeHeader = req.headers.range;
 				if (rangeHeader) {
 					const parsed = parseRange(rangeHeader, fileSize);
@@ -566,7 +649,7 @@ export function mediaRouter(state: AppState): Router {
 						"Content-Range": `bytes ${start}-${end}/${fileSize}`,
 						"Content-Length": String(end - start + 1),
 					});
-					const stream = createReadStream(fullPath, { start, end });
+					const stream = createReadStream(streamPath, { start, end });
 					stream.on("error", () => res.destroy());
 					stream.pipe(res);
 					return;
@@ -576,7 +659,7 @@ export function mediaRouter(state: AppState): Router {
 					"Accept-Ranges": "bytes",
 					"Content-Length": String(fileSize),
 				});
-				createReadStream(fullPath, { highWaterMark: CHUNK }).pipe(res);
+				createReadStream(streamPath, { highWaterMark: CHUNK }).pipe(res);
 				return;
 			}
 

@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS users (
   ban_expires TEXT,
   webauthn_user_handle TEXT,
   created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL DEFAULT ''
+  updated_at TEXT NOT NULL DEFAULT '',
+  tracking INTEGER
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email ON users(email);
 

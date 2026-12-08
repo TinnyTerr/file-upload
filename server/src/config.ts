@@ -74,6 +74,7 @@ export const CONFIG_KEYS = [
 	"FILEUPLOAD_THUMBNAILS",
 	"FILEUPLOAD_DEBRID",
 	"FILEUPLOAD_CHUNK_SIZE",
+	"W2G_FFMPEG_OPTIMIZE",
 ] as const;
 
 const CONFIG_KEY_SET: ReadonlySet<string> = new Set(CONFIG_KEYS);
@@ -141,6 +142,9 @@ export interface Settings {
 	 * enable "Continue with Discord" and account linking via Better Auth. */
 	discordClientId: string;
 	discordClientSecret: string;
+	/** Gate for Watch Together FFmpeg network optimization (remux/transcode with
+	 * +faststart for progressive streaming). Enabled by default when ffmpeg is installed. */
+	w2gFfmpegOptimize: boolean;
 }
 
 function tokenUrlsafe(bytes: number): string {
@@ -414,5 +418,8 @@ export function loadSettings(configPathArg?: string): Settings {
 			: true,
 		discordClientId: (map.get("DISCORD_CLIENT_ID") || "").trim(),
 		discordClientSecret: (map.get("DISCORD_CLIENT_SECRET") || "").trim(),
+		w2gFfmpegOptimize: map.get("W2G_FFMPEG_OPTIMIZE")
+			? truthy(map.get("W2G_FFMPEG_OPTIMIZE"))
+			: true,
 	};
 }

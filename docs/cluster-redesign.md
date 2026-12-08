@@ -76,7 +76,7 @@ multi-worker scaling.
 return matches.slice(Math.max(0, matches.length - limit));
 ```
 
-That returns the *newest* `limit` matches. The firehose consumer polls
+That returns the _newest_ `limit` matches. The firehose consumer polls
 `?after=<cursor>&limit=500` and then sets `cursor = data.last_id` — the highest id
 returned. If more than 500 events accumulate between polls (1s interval, so this needs a
 burst or a brief peer outage), the oldest are skipped and the cursor jumps past them.
@@ -98,24 +98,24 @@ downloadable, and stays counted against quota. "Rebase from the source of truth"
 actually "merge the master's rows in on top of ours." Divergence is monotonically
 increasing and the designated repair mechanism cannot reduce it.
 
-**B5 — Only file *creation* replicates.**
+**B5 — Only file _creation_ replicates.**
 `replicateFile` has exactly two call sites: `files.ts:551` (inside `finalizeStoredFile`,
 so all upload paths — browser, API, dropbox, remote-upload, torrent import — are covered)
 and `files.ts:1691` (file copy). Nothing else in the codebase replicates anything. Not
 replicated, ever:
 
-| Mutation | Where | Peer sees |
-|---|---|---|
-| File delete | `files.ts`, admin bulk actions | file still there, still downloadable |
-| File rename / move | `files.ts` | old name, old folder |
-| Folder create / rename / move / delete | `directories.ts` | nothing, or a stale tree |
-| Collaborator grants | `directories.ts` | no access |
-| Permission / quota change | `users.ts`, admin panel | stale flags until that user's next upload |
-| Password change, MFA enrol | `account.ts`, `mfa.ts` | stale `password_hash` |
-| Link create / revoke / expire / `use_count` | `links.ts`, `files.ts` | revoked link still works |
-| Encryption change / rekey | `files.ts`, `directories.ts` | stale key blobs → undecryptable |
-| Archive / unarchive / expiry sweeps | `jobs/lifecycle.ts` | stale `archived`, wrong transform order |
-| Media publish, `is_library` | `media.ts` | not in the peer's `/watch` |
+| Mutation                                    | Where                          | Peer sees                                 |
+| ------------------------------------------- | ------------------------------ | ----------------------------------------- |
+| File delete                                 | `files.ts`, admin bulk actions | file still there, still downloadable      |
+| File rename / move                          | `files.ts`                     | old name, old folder                      |
+| Folder create / rename / move / delete      | `directories.ts`               | nothing, or a stale tree                  |
+| Collaborator grants                         | `directories.ts`               | no access                                 |
+| Permission / quota change                   | `users.ts`, admin panel        | stale flags until that user's next upload |
+| Password change, MFA enrol                  | `account.ts`, `mfa.ts`         | stale `password_hash`                     |
+| Link create / revoke / expire / `use_count` | `links.ts`, `files.ts`         | revoked link still works                  |
+| Encryption change / rekey                   | `files.ts`, `directories.ts`   | stale key blobs → undecryptable           |
+| Archive / unarchive / expiry sweeps         | `jobs/lifecycle.ts`            | stale `archived`, wrong transform order   |
+| Media publish, `is_library`                 | `media.ts`                     | not in the peer's `/watch`                |
 
 A revoked share link continuing to serve downloads from a peer is a security bug, not just
 a consistency bug.
@@ -130,7 +130,7 @@ that epoch. `handleVoteRequest` only grants when `candidateEpoch > self.epoch`
 vote can ever be granted again. There is no epoch reset, no bound, no sanity check.
 
 **B7 — Quorum is computed over a set nodes do not agree on.**
-`knownClusterPeers` (`election.ts:271`) reads *this node's* `cluster_nodes` table.
+`knownClusterPeers` (`election.ts:271`) reads _this node's_ `cluster_nodes` table.
 Membership is maintained by best-effort mesh registration (`membership.ts:230`, wrapped in
 a try/catch that only logs at DEBUG) and unlink is a bare local `DELETE`
 (`routes/cluster.ts:293`) that is never propagated. Different nodes routinely hold
@@ -157,9 +157,9 @@ catch.
 **B10 — Cache-mode nodes can never evict, because bytes are never pushed.**
 `cacheEvictionJob` (`cacheEviction.ts:117`) will only delete a blob once a
 `replication_mode='full'` peer confirms via HEAD that it holds those exact bytes. But
-nothing in the codebase ever *pushes* blob bytes to a peer. `replication.ts` ships
+nothing in the codebase ever _pushes_ blob bytes to a peer. `replication.ts` ships
 `content_blobs` rows (metadata) only; bytes reach a peer solely via
-`fetchBlobFromPeers` — a *pull*, triggered by a read on that peer. So a blob uploaded to a
+`fetchBlobFromPeers` — a _pull_, triggered by a read on that peer. So a blob uploaded to a
 cache node and never downloaded from elsewhere is never durable elsewhere, therefore never
 evictable. A cache node used primarily as an upload target fills its disk and the eviction
 pass skips every candidate. `REPLICATION_MODE=cache` does not work as documented.
@@ -217,6 +217,7 @@ blob have", so durability is unprovable.
 **S1 — One shared static token grants total control.**
 `CLUSTER_TOKEN` is a single value shared by every node (`requireClusterToken`,
 `routes/cluster.ts:100`). Holding it grants:
+
 - `GET /api/cluster/export` — **every** `users` row including `password_hash`,
   `webauthn_user_handle` and `avatar_data`, plus every `enc_key_blob` / `enc_access_blob`
   in the system. A full credential and key dump behind one bearer token.
@@ -275,9 +276,9 @@ Strip away the individual bugs and there are three:
 The leader election is a fourth thing, but it isn't a root cause — it's a symptom.
 It was added to arbitrate conflicts that a proper identity scheme wouldn't produce.
 
-**Revised note:** a leader *is* wanted after all (Part 4, D-1/D-8) — but for quota and
+**Revised note:** a leader _is_ wanted after all (Part 4, D-1/D-8) — but for quota and
 write ordering, which are jobs `election.ts` never did. The critique above stands
-unchanged: what is being deleted is the *election*, not the leader. §5.3 replaces 536
+unchanged: what is being deleted is the _election_, not the leader. §5.3 replaces 536
 lines of voting, epochs and quorum with a deterministic function over an agreed membership
 snapshot, and §5.5 replaces automatic failover with a human decision, because guessing
 whether the master died or you were partitioned is the failure mode, not the fix.
@@ -290,26 +291,26 @@ These were open questions in the first draft. They are now answered, and the ans
 changed the shape of the proposal substantially — most of all by **reinstating a leader**,
 which the first draft recommended deleting.
 
-| # | Question | Decision |
-|---|---|---|
-| D-1 | Partitioned node keeps accepting writes? | **No.** Quota is master-authoritative; no master ⇒ no writes. |
-| D-2 | Master loss behaviour | **5-minute restart grace**, requests held not failed; then hard degrade to local-only. **No automatic failover.** |
-| D-3 | Region assignment | **Explicit (`NODE_REGION`) with RTT-clustering fallback** when unset. |
-| D-4 | Leader score | **Greatest `disk_total_bytes`** (total capacity), ties broken by node id. |
-| D-5 | Re-tiering trigger | **Manual, or `trunc(n/3)` status changes, n = whole cluster.** |
-| D-6 | Down-replication | **Metadata to every node; bytes on demand**, and a region that pulls bytes **retains them as cache**. |
-| D-7 | Cache eviction | **LRU**, with used-bytes surfaced in the UI and a configurable cap. |
-| D-8 | Conflict resolution | **Master serializes.** For non-quota edits it picks by **timestamp, then origin node id**; the losing edit is recorded and surfaced in the admin panel. |
-| D-9 | Deployment shape | **2–10 nodes, one region today.** Region tier is designed in but dormant. |
-| D-10 | Chunk splitting | **Yes — reuse the chunked-upload blobbing.** Chunks are content-addressed like blobs. |
-| D-11 | Chunk durability | **Replicate each chunk**, factor configurable. |
-| D-12 | Identity replication | **`password_hash` and TOTP seeds replicate on demand**, pulled to a node the first time a user attempts a login there. Never pushed cluster-wide. |
-| D-13 | Permission staleness | **Grants lazy, revocations synchronous** to every reachable node. |
-| D-14 | Live data | **Single node with real data.** Backfills must be live-safe; no wire-compat window needed. |
-| D-15 | Can the master be a region leader? | **No.** A region's leader is its top *non-master* node. A region holding one node — that node is the leader and is the whole region. |
-| D-16 | Quota reservation lifetime | **Sliding TTL**, refreshed on chunk activity (keepalive after ~30 s idle) and on a ~10 h tick for transfers with no chunk cadence. |
-| D-17 | Quota accounting unit | **Logical quota bytes** (`SUM(size_bytes)` against `quota_bytes`). Every path that creates a file row reserves, dedup or not. |
-| D-18 | WebAuthn credentials | **Never replicate.** Per-node domains mean a credential registered on one node is unusable on another. |
+| #    | Question                                 | Decision                                                                                                                                                |
+| ---- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D-1  | Partitioned node keeps accepting writes? | **No.** Quota is master-authoritative; no master ⇒ no writes.                                                                                           |
+| D-2  | Master loss behaviour                    | **5-minute restart grace**, requests held not failed; then hard degrade to local-only. **No automatic failover.**                                       |
+| D-3  | Region assignment                        | **Explicit (`NODE_REGION`) with RTT-clustering fallback** when unset.                                                                                   |
+| D-4  | Leader score                             | **Greatest `disk_total_bytes`** (total capacity), ties broken by node id.                                                                               |
+| D-5  | Re-tiering trigger                       | **Manual, or `trunc(n/3)` status changes, n = whole cluster.**                                                                                          |
+| D-6  | Down-replication                         | **Metadata to every node; bytes on demand**, and a region that pulls bytes **retains them as cache**.                                                   |
+| D-7  | Cache eviction                           | **LRU**, with used-bytes surfaced in the UI and a configurable cap.                                                                                     |
+| D-8  | Conflict resolution                      | **Master serializes.** For non-quota edits it picks by **timestamp, then origin node id**; the losing edit is recorded and surfaced in the admin panel. |
+| D-9  | Deployment shape                         | **2–10 nodes, one region today.** Region tier is designed in but dormant.                                                                               |
+| D-10 | Chunk splitting                          | **Yes — reuse the chunked-upload blobbing.** Chunks are content-addressed like blobs.                                                                   |
+| D-11 | Chunk durability                         | **Replicate each chunk**, factor configurable.                                                                                                          |
+| D-12 | Identity replication                     | **`password_hash` and TOTP seeds replicate on demand**, pulled to a node the first time a user attempts a login there. Never pushed cluster-wide.       |
+| D-13 | Permission staleness                     | **Grants lazy, revocations synchronous** to every reachable node.                                                                                       |
+| D-14 | Live data                                | **Single node with real data.** Backfills must be live-safe; no wire-compat window needed.                                                              |
+| D-15 | Can the master be a region leader?       | **No.** A region's leader is its top _non-master_ node. A region holding one node — that node is the leader and is the whole region.                    |
+| D-16 | Quota reservation lifetime               | **Sliding TTL**, refreshed on chunk activity (keepalive after ~30 s idle) and on a ~10 h tick for transfers with no chunk cadence.                      |
+| D-17 | Quota accounting unit                    | **Logical quota bytes** (`SUM(size_bytes)` against `quota_bytes`). Every path that creates a file row reserves, dedup or not.                           |
+| D-18 | WebAuthn credentials                     | **Never replicate.** Per-node domains mean a credential registered on one node is unusable on another.                                                  |
 
 ### 4.1 What these decisions cost, stated plainly
 
@@ -325,12 +326,12 @@ makes them sound free:
   one-click promote (§5.5).
 - **D-12 means a user cannot log in on a node that cannot reach a holder of their
   credential**, unless that node already pulled it during an earlier login. Existing
-  sessions are node-local and unaffected, so this bites *first* logins on a given node
+  sessions are node-local and unaffected, so this bites _first_ logins on a given node
   during an outage only — a user's habitual node holds their material already.
 - **D-12 also widens where the hash lives.** It ends up on every node a user has ever
   logged in on, rather than nowhere but its origin. That is the price of degraded-mode
   logins and of not shipping a plaintext password to a peer on every attempt; it is
-  bounded by *use*, not by cluster size, and `/export` is gone either way (§5.13).
+  bounded by _use_, not by cluster size, and `/export` is gone either way (§5.13).
 - **D-18 means passkeys are per node.** A user with `require_passkey` must enrol one on
   each node they intend to use, and usernameless WebAuthn login only works where the
   passkey was registered. TOTP does not have this problem, which is why it rides with
@@ -343,7 +344,7 @@ makes them sound free:
 The identity and change-log work (§5.1 of the old draft, §5.6–5.7 here) survives intact.
 Reinstating a master does **not** remove the need for globally unique row ids: two nodes
 can still mint `files.id = 42` for two concurrent uploads that the master both approved,
-because the master approves *quota*, not primary keys. Root causes (1) and (2) from Part 3
+because the master approves _quota_, not primary keys. Root causes (1) and (2) from Part 3
 are untouched by the leadership decision.
 
 ---
@@ -430,8 +431,8 @@ nodes outside the liveness window. An explicit operator pin overrides the comput
 entirely.
 
 Ties break lexically on `node_id` so every node computes the same winner from the same
-input. **That is the whole trick:** the thing needing agreement is no longer *who leads*
-but *what the membership snapshot is*. So the snapshot becomes the replicated artefact:
+input. **That is the whole trick:** the thing needing agreement is no longer _who leads_
+but _what the membership snapshot is_. So the snapshot becomes the replicated artefact:
 
 ```sql
 CREATE TABLE IF NOT EXISTS cluster_tiering (
@@ -466,7 +467,7 @@ Always available, always wins.
 **2. Structural drift.** The master counts node status changes since the current
 generation's snapshot. When the count reaches the threshold it mints a new generation.
 
-- A *status change* is: joined, left, became unreachable, became reachable again, or
+- A _status change_ is: joined, left, became unreachable, became reachable again, or
   changed capacity class. A node leaving and being replaced is **2** changes, as specified.
 - Threshold is `max(2, trunc(n/3))` over the **whole cluster** (D-5). The floor matters:
   at n = 3, `trunc(3/3) = 1`, so without it a single node bouncing re-tiers everything.
@@ -484,25 +485,25 @@ meantime (§5.1).
 **There is no automatic failover.** This is the single most consequential decision in the
 document (D-2) and it is deliberate — see §4.1.
 
-| Time | Behaviour |
-|---|---|
-| t+0 | Master unreachable. Requests needing it are **held**, not failed: quota reservations, tiering, permission revocations. |
+| Time         | Behaviour                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| t+0          | Master unreachable. Requests needing it are **held**, not failed: quota reservations, tiering, permission revocations. |
 | t+0 → t+5min | Restart grace. A master returning inside the window drains the held requests; the only user-visible effect is latency. |
-| t+5min | Grace expires. Held requests fail with a distinct error naming the cause. Cluster enters **degraded mode**. |
+| t+5min       | Grace expires. Held requests fail with a distinct error naming the cause. Cluster enters **degraded mode**.            |
 
 Degraded mode, per node, working from local information only:
 
-| Still works | Refused |
-|---|---|
-| All reads — listings, downloads, previews, thumbnails | Uploads (browser, API, dropbox, remote, torrent) — quota unverifiable |
-| Public share links and folder links | Renames, moves, deletes — no ordering authority |
-| Media streaming and play keys (node-local already) | Permission and quota changes |
-| Existing sessions (node-local, 24 h) | First-ever logins for users this node has never pulled credentials for (§5.10) |
-| Logins for any user who has logged in on this node before (§5.10) | Passkey enrolment for a user who has none here (§5.10) |
-| Cached and locally-held chunk serving | New link creation, encryption changes, sealing |
+| Still works                                                       | Refused                                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| All reads — listings, downloads, previews, thumbnails             | Uploads (browser, API, dropbox, remote, torrent) — quota unverifiable          |
+| Public share links and folder links                               | Renames, moves, deletes — no ordering authority                                |
+| Media streaming and play keys (node-local already)                | Permission and quota changes                                                   |
+| Existing sessions (node-local, 24 h)                              | First-ever logins for users this node has never pulled credentials for (§5.10) |
+| Logins for any user who has logged in on this node before (§5.10) | Passkey enrolment for a user who has none here (§5.10)                         |
+| Cached and locally-held chunk serving                             | New link creation, encryption changes, sealing                                 |
 
 Recovery is either the master returning, or an operator promoting a node — a typed
-confirmation in the admin panel, which mints generation *g+1* with `reason='promotion'`.
+confirmation in the admin panel, which mints generation _g+1_ with `reason='promotion'`.
 The panel shows a persistent banner naming the reason, the elapsed time, and which nodes
 are reachable, because promotion is a judgement only a human with out-of-band knowledge of
 the network can make safely.
@@ -570,7 +571,7 @@ media publishes — the entire B5 table. **It deletes:** `replicateFile`, `colle
 
 ### 5.8 Conflicts: the master serializes, and losers are visible
 
-The master gates *quota*, not every mutation. A rename, a move, a permission edit and a
+The master gates _quota_, not every mutation. A rename, a move, a permission edit and a
 link revocation consume no quota, so two nodes can still both accept an edit to the same
 row. Detection is optimistic concurrency control keyed on `master_seq`; **arbitration is by
 timestamp, then origin node id** (D-8).
@@ -620,7 +621,7 @@ so the node whose edit lost learns about it. Followers apply the master's stream
 unconditionally — the losing row is overwritten on the way back down.
 
 The admin panel gets a **Conflicts** view: what was attempted, what won, on which node,
-with *dismiss* and *re-apply* (re-apply = a fresh edit on top of the winner, not a replay).
+with _dismiss_ and _re-apply_ (re-apply = a fresh edit on top of the winner, not a replay).
 No round-trip on the write path, and nothing is silently lost — which is the difference
 between this and today's undocumented "whoever pushed last wins" (**D2**).
 
@@ -682,7 +683,7 @@ import — it is an inactivity window:
   replication lag.
 - **Revocations are synchronous.** Removing a boolean flag, lowering a quota, disabling an
   account, deleting an API key, revoking a share link: the admin call does not return until
-  every *reachable* node has acknowledged. The response names any node that lagged.
+  every _reachable_ node has acknowledged. The response names any node that lagged.
 - Unreachable nodes pick it up from the log on reconnect. Residual exposure is a stale
   grant on a **read** only — such a node cannot reach the master, so it cannot accept
   writes anyway (§5.5).
@@ -695,7 +696,7 @@ changes ride the revocation path rather than the ordinary one.
 
 **Replicated to every node, eagerly:** `users` (minus the credential columns),
 `permissions`, avatar, `webauthn_user_handle`, MFA flags. Every node can therefore
-*authorize* every user without a round-trip, which is what §5.9's local permission read
+_authorize_ every user without a round-trip, which is what §5.9's local permission read
 depends on.
 
 **Replicated lazily, on first login attempt (D-12):** `password_hash` and TOTP seeds. They
@@ -798,7 +799,7 @@ ref-counted exactly like blobs today, so two files sharing a prefix share chunks
 
 - `REPLICATION_FACTOR` (default 2) chunk copies cluster-wide. A `chunk_replication` job on
   each node finds under-replicated chunks it holds and pushes to the emptiest eligible
-  target, preferring high `throughput_bps` and, for the second copy, a *different region*.
+  target, preferring high `throughput_bps` and, for the second copy, a _different region_.
 - **The master always holds a full copy.** It is the largest node by construction (§5.3),
   and this is what makes "everything replicates up to the master" true of bytes as well as
   rows. It also gives the durability check a node that is always a valid witness.
@@ -895,31 +896,31 @@ routes/
 `election.ts`, `replication.ts` and `digest.ts` are gone. The line count is roughly flat
 against today's 3,352 rather than the ~1,800 the first draft projected — chunking (§5.11),
 quota reservations (§5.9) and degraded mode (§5.5) are new capability, not just
-replacement. The complexity that *leaves* is the load-bearing kind: epochs, quorum, vote
+replacement. The complexity that _leaves_ is the load-bearing kind: epochs, quorum, vote
 grants, the announce protocol and the rebase sledgehammer.
 
 ---
 
 ## Part 6 — Alternatives, revisited
 
-**Option A — leaderless log-shipping with LWW.** *(was recommended; now rejected)*
+**Option A — leaderless log-shipping with LWW.** _(was recommended; now rejected)_
 Rejected by D-1 and D-8: quota must be exact, which needs one authority, and a lost edit
 must be attributable, which LWW cannot do. Its machinery survives — the uid scheme and the
 change log are §5.6 and §5.7 — but its leaderless conclusion does not.
 
 **Option B — real consensus (Raft).** Still rejected, and worth naming why the proposal is
-not simply a worse Raft. What §5.3–5.5 describe is *single-writer without the consensus
-machinery*: correctness comes from having exactly one authority, and the price is that
+not simply a worse Raft. What §5.3–5.5 describe is _single-writer without the consensus
+machinery_: correctness comes from having exactly one authority, and the price is that
 electing a replacement is a human decision rather than an automatic one. Raft's entire
 value is automating that one step, at the cost of log compaction, snapshot transfer,
 joint-consensus membership changes and the corner cases that make the papers long. At 2–10
 operator-run nodes (D-9) with a human on call, that trade is not worth taking. The existing
 `election.ts` is what a half-implemented Raft looks like, and it is the thing being deleted.
 
-**Option C — externalize the metadata store (shared Postgres).** *(rejected)*
+**Option C — externalize the metadata store (shared Postgres).** _(rejected)_
 It would delete the log, the uid scheme, conflicts and cursors outright, and the first
 revision kept it as a named fallback. **That is withdrawn: cross-region network timings
-rule it out.** Postgres makes *every* metadata read a network call. A cross-region node is
+rule it out.** Postgres makes _every_ metadata read a network call. A cross-region node is
 tens to hundreds of milliseconds from the store, and the read path here is not one query —
 listing a folder, walking an ancestor chain, resolving effective encryption, checking a
 link, serving a range request all multiply out. At 150 ms RTT a page that costs a dozen
@@ -935,7 +936,7 @@ master gates, not to move every read off-box.
 
 **Option D — patch what's there.** Unchanged: D1's colliding integer ids can't be patched
 without the uid change, and without that the announce/rebase machinery has to stay. The
-event-pipeline fixes (§5.12) *are* worth taking as patches immediately, which is why they
+event-pipeline fixes (§5.12) _are_ worth taking as patches immediately, which is why they
 are staged first.
 
 ---
@@ -946,18 +947,18 @@ Each phase is independently shippable and leaves the system no worse than before
 (real data, single node) means every backfill must be live-safe, but no phase needs a
 wire-protocol compatibility window.
 
-| Phase | Work | Removes / adds |
-|---|---|---|
-| **0** | Cluster test harness — multi-node in-memory, extending `tests/harness.ts` | the reason all of this shipped green |
-| **1** | Event pipeline fixes (§5.12) | B1, B2, B3 |
-| **2** | `uid` column + live-safe backfill on replicated tables | D1 |
-| **3** | `replication_log` + in-transaction append at the adapter layer; hierarchical up/down pull + cursors. Delete `replicateFile`, `/reserve`, `/replicate`, `/export`, `rebaseFromMaster` | B4, B5, D4, S1 |
-| **4** | `cluster_tiering`, region columns, RTT sampling, deterministic leader function, drift counter. **Delete `election.ts`**, epochs, `cluster_self_state`, `digest.ts`'s split-brain check | B6, B7, B8, B9, D3, D5, S4 |
-| **5** | Master-gated quota reservations on logical quota bytes, sliding TTL + renew/keepalive; degraded mode + 5-minute grace + held-request queue; admin promote + banner | D-1, D-2, D-16, D-17 |
-| **6** | `replication_conflicts` + timestamp/node-id arbitration + admin Conflicts view; synchronous revocation path | D2, D-8, D-13 |
-| **7** | Identity split — on-demand `/cluster/identity/fetch` for hash + TOTP seed, invalidation down the log, WebAuthn stays node-local | D-12, D-18, closes S1 fully |
-| **8** | Chunking: `blob_chunks`, `chunk_locations`, replication factor, push replication, LRU + pinned exemption, cache caps and admin UI | B10, D6, D-10, D-11 |
-| **9** | Per-node credentials, rotation with overlap, node-to-node router split | S2, S3 |
+| Phase | Work                                                                                                                                                                                   | Removes / adds                       |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **0** | Cluster test harness — multi-node in-memory, extending `tests/harness.ts`                                                                                                              | the reason all of this shipped green |
+| **1** | Event pipeline fixes (§5.12)                                                                                                                                                           | B1, B2, B3                           |
+| **2** | `uid` column + live-safe backfill on replicated tables                                                                                                                                 | D1                                   |
+| **3** | `replication_log` + in-transaction append at the adapter layer; hierarchical up/down pull + cursors. Delete `replicateFile`, `/reserve`, `/replicate`, `/export`, `rebaseFromMaster`   | B4, B5, D4, S1                       |
+| **4** | `cluster_tiering`, region columns, RTT sampling, deterministic leader function, drift counter. **Delete `election.ts`**, epochs, `cluster_self_state`, `digest.ts`'s split-brain check | B6, B7, B8, B9, D3, D5, S4           |
+| **5** | Master-gated quota reservations on logical quota bytes, sliding TTL + renew/keepalive; degraded mode + 5-minute grace + held-request queue; admin promote + banner                     | D-1, D-2, D-16, D-17                 |
+| **6** | `replication_conflicts` + timestamp/node-id arbitration + admin Conflicts view; synchronous revocation path                                                                            | D2, D-8, D-13                        |
+| **7** | Identity split — on-demand `/cluster/identity/fetch` for hash + TOTP seed, invalidation down the log, WebAuthn stays node-local                                                        | D-12, D-18, closes S1 fully          |
+| **8** | Chunking: `blob_chunks`, `chunk_locations`, replication factor, push replication, LRU + pinned exemption, cache caps and admin UI                                                      | B10, D6, D-10, D-11                  |
+| **9** | Per-node credentials, rotation with overlap, node-to-node router split                                                                                                                 | S2, S3                               |
 
 Phases 1 and 2 are safe against the current design. **Phase 3 is the one-way door.**
 Phase 4 is the point at which the topology in this document actually exists. Phase 8 is
@@ -981,15 +982,15 @@ on demand at login, because a second factor that only works on one node is an ou
 than a factor. §5.10 has the detail.
 
 **R-2 — Legacy blobs at the chunking cutover.** Rechunk existing blobs in place, or record
-them as single-chunk manifests and only chunk new writes? *Recommend:* single-chunk
+them as single-chunk manifests and only chunk new writes? _Recommend:_ single-chunk
 manifests, with an optional background rechunk job — it makes Phase 8 non-disruptive.
 
 **R-3 — What counts as a "capacity class change"** for the drift counter (§5.4)? Any change
-to `disk_total_bytes` would make routine disk growth look like churn. *Recommend:* only a
+to `disk_total_bytes` would make routine disk growth look like churn. _Recommend:_ only a
 change that would alter the computed leader, plus crossing an eligibility boundary.
 
 **R-4 — Quota reservation TTL.** **Resolved (D-16): it is not a ceiling, it is an
-inactivity window.** 12 h stays as the window length, but it *slides* — renewed on every
+inactivity window.** 12 h stays as the window length, but it _slides_ — renewed on every
 chunk commit, by a keepalive ~30 s after the last chunk finished while the session is still
 alive, and by a ~10 h periodic tick for transfers with no chunk cadence (torrent imports,
 remote uploads). A multi-day import therefore holds its reservation for as long as it is
