@@ -25,7 +25,7 @@ import { present } from "../present.ts";
  * which is which rather than leaving the client to guess.
  */
 
-import { createReadStream, existsSync } from "node:fs";
+import { createReadStream } from "node:fs";
 import { type Request, Router } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
@@ -68,8 +68,13 @@ import {
 	ensureBlobAvailable,
 	isDirectlyStreamable,
 	PlaintextUnavailable,
+	parseByteRange,
+	pipeAsyncChunks,
 	plaintextStream,
+	plaintextStreamFromSource,
+	resolveFileReadSource,
 	statOrNull,
+	streamDiskFile,
 } from "../storage/streaming.ts";
 import { getOrCreateThumbnail, serveCachedJpeg } from "../storage/thumbnail.ts";
 import {
@@ -379,8 +384,14 @@ async function localPath(state: AppState, f: FileRow): Promise<string | null> {
 	} catch {
 		return null;
 	}
-	if (!existsSync(fullPath)) await ensureBlobAvailable(state, f, fullPath);
-	return existsSync(fullPath) ? fullPath : null;
+	if (state.storageAvailability.isKnownUnavailable()) return null;
+	if (!(await state.storageAvailability.statPath(fullPath))) {
+		const storageOk = await state.storageAvailability.reportIoFailure();
+		if (!storageOk) return null;
+		await ensureBlobAvailable(state, f, fullPath);
+		if (!(await state.storageAvailability.statPath(fullPath))) return null;
+	}
+	return fullPath;
 }
 
 export function mediaRouter(state: AppState): Router {
@@ -546,34 +557,42 @@ export function mediaRouter(state: AppState): Router {
 				);
 			}
 
-			const fullPath = await localPath(state, f);
-			if (!fullPath) throw new HttpError(500, "file missing from storage");
-			touchBlobAccess(db, f.blob_id);
-			db.run("UPDATE files SET last_downloaded_at = $now WHERE id = $id", {
-				$now: nowIso(),
-				$id: f.id,
-			});
-			recordAudit(db, {
-				actor: auth.keyRow
-					? `playkey:${auth.keyRow.id}`
-					: (optionalViewer(state, req)?.username ??
-						(auth.w2gRoomCode ? `w2g:${auth.w2gRoomCode}` : "anonymous")),
-				action: "media.streamed",
-				target: `file:${f.id}`,
-				ip: clientIp(state, req),
-			});
-
 			const wantsDownload =
 				req.query.download === "1" || req.query.download === "true";
 			const wantsOptimize =
 				req.query.optimize === "1" || req.query.optimize === "true";
 
-			// Optional FFmpeg network-optimization gate: remuxes or transcodes
-			// library media to a faststart MP4 for smoother streaming/seeking.
-			let streamPath = fullPath;
-			let contentType = f.content_type || "application/octet-stream";
-			let downloadName = f.original_filename;
+			const safeFilename = f.original_filename.replace(/["\\\r\n]/g, "_");
+			const streamable = isDirectlyStreamable(db, f);
+
 			if (wantsOptimize) {
+				if (state.storageAvailability.isKnownUnavailable()) {
+					throw new HttpError(503, "storage unavailable");
+				}
+				const fullPath = await localPath(state, f);
+				if (!fullPath) {
+					throw new HttpError(
+						state.storageAvailability.isKnownUnavailable() ? 503 : 500,
+						state.storageAvailability.isKnownUnavailable()
+							? "storage unavailable"
+							: "file missing from storage",
+					);
+				}
+				touchBlobAccess(db, f.blob_id);
+				db.run("UPDATE files SET last_downloaded_at = $now WHERE id = $id", {
+					$now: nowIso(),
+					$id: f.id,
+				});
+				recordAudit(db, {
+					actor: auth.keyRow
+						? `playkey:${auth.keyRow.id}`
+						: (optionalViewer(state, req)?.username ??
+							(auth.w2gRoomCode ? `w2g:${auth.w2gRoomCode}` : "anonymous")),
+					action: "media.streamed",
+					target: `file:${f.id}`,
+					ip: clientIp(state, req),
+				});
+
 				if (!state.settings.w2gFfmpegOptimize) {
 					throw new HttpError(
 						403,
@@ -583,7 +602,7 @@ export function mediaRouter(state: AppState): Router {
 				if (!isFfmpegAvailable()) {
 					throw new HttpError(503, "FFmpeg is not installed on this server");
 				}
-				if (!isDirectlyStreamable(db, f)) {
+				if (!streamable) {
 					throw new HttpError(
 						409,
 						"only untransformed files can be optimized with FFmpeg",
@@ -606,27 +625,19 @@ export function mediaRouter(state: AppState): Router {
 				}
 				const opt = await optimizeMediaForNetwork(fullPath, cacheKey, codecs);
 				if (!opt.ok) throw new HttpError(500, opt.message);
-				streamPath = opt.outputPath;
-				contentType = "video/mp4";
-				downloadName = `${f.original_filename.replace(/\.[^.]+$/, "")}-optimized.mp4`;
-			}
-
-			const safeFilename = downloadName.replace(/["\\\r\n]/g, "_");
-			const headers: Record<string, string> = {
-				...BYTES_HEADERS,
-				"Content-Type": contentType,
-				"Cache-Control": wantsOptimize
-					? "private, max-age=3600"
-					: "private, no-store",
-				...(wantsDownload
-					? {
-							"Content-Disposition": `attachment; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(downloadName)}`,
-						}
-					: {}),
-			};
-
-			// Untransformed on disk (or FFmpeg-optimized MP4): honour Range so the player can seek.
-			if (wantsOptimize || isDirectlyStreamable(db, f)) {
+				const streamPath = opt.outputPath;
+				const optName = `${f.original_filename.replace(/\.[^.]+$/, "")}-optimized.mp4`;
+				const safeOptName = optName.replace(/["\\\r\n]/g, "_");
+				const optHeaders: Record<string, string> = {
+					...BYTES_HEADERS,
+					"Content-Type": "video/mp4",
+					"Cache-Control": "private, max-age=3600",
+					...(wantsDownload
+						? {
+								"Content-Disposition": `attachment; filename="${safeOptName}"; filename*=UTF-8''${encodeURIComponent(optName)}`,
+							}
+						: {}),
+				};
 				const fileSize = statOrNull(streamPath)?.size ?? f.stored_size_bytes;
 				const rangeHeader = req.headers.range;
 				if (rangeHeader) {
@@ -644,14 +655,124 @@ export function mediaRouter(state: AppState): Router {
 					}
 					const [start, end] = parsed;
 					res.writeHead(206, {
+						...optHeaders,
+						"Accept-Ranges": "bytes",
+						"Content-Range": `bytes ${start}-${end}/${fileSize}`,
+						"Content-Length": String(end - start + 1),
+					});
+					streamDiskFile(state, res, streamPath, { start, end });
+					return;
+				}
+				res.writeHead(200, {
+					...optHeaders,
+					"Accept-Ranges": "bytes",
+					"Content-Length": String(fileSize),
+				});
+				streamDiskFile(state, res, streamPath, { highWaterMark: CHUNK });
+				return;
+			}
+
+			const rangeHeader = streamable ? req.headers.range : undefined;
+			const declaredSize = f.stored_size_bytes;
+			let parsedRange: [number, number] | null = null;
+			if (rangeHeader) {
+				parsedRange = parseByteRange(rangeHeader, declaredSize);
+				if (!parsedRange) {
+					res
+						.status(416)
+						.set({
+							...BYTES_HEADERS,
+							"Accept-Ranges": "bytes",
+							"Content-Range": `bytes */${declaredSize}`,
+						})
+						.end();
+					return;
+				}
+			}
+
+			const ac = new AbortController();
+			const onResClose = () => ac.abort();
+			res.once("close", onResClose);
+
+			const src = await resolveFileReadSource(state, f, {
+				range: parsedRange
+					? { start: parsedRange[0], end: parsedRange[1] }
+					: undefined,
+				signal: ac.signal,
+			});
+			if (src.kind === "unavailable") {
+				res.off("close", onResClose);
+				throw new HttpError(src.status, src.detail);
+			}
+			if (src.kind === "disk") {
+				touchBlobAccess(db, f.blob_id);
+			}
+
+			db.run("UPDATE files SET last_downloaded_at = $now WHERE id = $id", {
+				$now: nowIso(),
+				$id: f.id,
+			});
+			recordAudit(db, {
+				actor: auth.keyRow
+					? `playkey:${auth.keyRow.id}`
+					: (optionalViewer(state, req)?.username ??
+						(auth.w2gRoomCode ? `w2g:${auth.w2gRoomCode}` : "anonymous")),
+				action: "media.streamed",
+				target: `file:${f.id}`,
+				ip: clientIp(state, req),
+			});
+
+			const contentType = f.content_type || "application/octet-stream";
+			const headers: Record<string, string> = {
+				...BYTES_HEADERS,
+				"Content-Type": contentType,
+				"Cache-Control": "private, no-store",
+				...(wantsDownload
+					? {
+							"Content-Disposition": `attachment; filename="${safeFilename}"; filename*=UTF-8''${encodeURIComponent(f.original_filename)}`,
+						}
+					: {}),
+			};
+
+			// Untransformed on disk: honour Range so the player can seek.
+			if (streamable) {
+				res.off("close", onResClose);
+				const fileSize = src.kind === "disk" ? src.size : declaredSize;
+				if (src.kind === "peer") {
+					if (parsedRange) {
+						const [start, end] = parsedRange;
+						res.writeHead(206, {
+							...headers,
+							"Accept-Ranges": "bytes",
+							"Content-Range": `bytes ${start}-${end}/${fileSize}`,
+							"Content-Length": String(end - start + 1),
+						});
+					} else {
+						res.writeHead(200, {
+							...headers,
+							"Accept-Ranges": "bytes",
+							"Content-Length": String(fileSize),
+						});
+					}
+					try {
+						await pipeAsyncChunks(res, src.stream.chunks, src.stream.abort);
+					} catch (err) {
+						log.error(
+							`media peer stream failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
+						);
+						res.destroy();
+					}
+					return;
+				}
+				if (parsedRange) {
+					const [start, end] = parsedRange;
+					res.writeHead(206, {
 						...headers,
 						"Accept-Ranges": "bytes",
 						"Content-Range": `bytes ${start}-${end}/${fileSize}`,
 						"Content-Length": String(end - start + 1),
 					});
-					const stream = createReadStream(streamPath, { start, end });
-					stream.on("error", () => res.destroy());
-					stream.pipe(res);
+					streamDiskFile(state, res, src.fullPath, { start, end });
 					return;
 				}
 				res.writeHead(200, {
@@ -659,7 +780,7 @@ export function mediaRouter(state: AppState): Router {
 					"Accept-Ranges": "bytes",
 					"Content-Length": String(fileSize),
 				});
-				createReadStream(streamPath, { highWaterMark: CHUNK }).pipe(res);
+				streamDiskFile(state, res, src.fullPath, { highWaterMark: CHUNK });
 				return;
 			}
 
@@ -667,8 +788,13 @@ export function mediaRouter(state: AppState): Router {
 			// so no Accept-Ranges and a 200 even if the player asked for a range.
 			let source: AsyncGenerator<Buffer>;
 			try {
-				source = plaintextStream(state, f, fullPath);
+				source =
+					src.kind === "disk"
+						? plaintextStream(state, f, src.fullPath)
+						: plaintextStreamFromSource(state, f, src.stream.chunks);
 			} catch (err) {
+				res.off("close", onResClose);
+				if (src.kind === "peer") src.stream.abort();
 				if (err instanceof PlaintextUnavailable) {
 					throw new HttpError(503, err.message);
 				}
@@ -679,16 +805,18 @@ export function mediaRouter(state: AppState): Router {
 				"Content-Length": String(f.size_bytes),
 			});
 			try {
-				for await (const chunk of source) {
-					if (!res.write(chunk))
-						await new Promise((resolve) => res.once("drain", resolve));
-				}
-				res.end();
+				await pipeAsyncChunks(
+					res,
+					source,
+					src.kind === "peer" ? src.stream.abort : undefined,
+				);
 			} catch (err) {
 				log.error(
 					`media stream failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
 				);
 				res.destroy();
+			} finally {
+				res.off("close", onResClose);
 			}
 		}),
 	);

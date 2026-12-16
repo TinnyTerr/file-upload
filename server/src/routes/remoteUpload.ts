@@ -460,6 +460,7 @@ export function remoteUploadRouter(state: AppState): Router {
 		asyncHandler(async (req, res) => {
 			const user = present(req.currentUser);
 			checkUploadHalt(state, user.id);
+			await state.storageAvailability.ensureAvailableForWrite();
 			const body = req.body ?? {};
 			const url = String(body.url ?? "");
 

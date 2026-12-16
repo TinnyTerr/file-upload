@@ -38,6 +38,7 @@ import { present } from "../present.ts";
 import { requireCsrf } from "../security/csrf.ts";
 import { hashPassword, verifyPassword } from "../security/passwords.ts";
 import { checkRateLimit } from "../security/rateLimit.ts";
+import { isStorageIoError } from "../storage/availability.ts";
 import type { FileHashes } from "../storage/blobs.ts";
 import { storageRoot } from "../storage/paths.ts";
 import { triggerWebhooks } from "../webhooks.ts";
@@ -640,6 +641,7 @@ export function dropboxRouter(state: AppState): Router {
 
 	router.post("/dropbox/:token/upload/init", async (req, res) => {
 		try {
+			await state.storageAvailability.ensureAvailableForWrite();
 			const row = resolveDropbox(state, req.params.token);
 			await requireDropboxPassword(state, row, req);
 			uploaderId(state, req, res);
@@ -652,11 +654,19 @@ export function dropboxRouter(state: AppState): Router {
 			const n = numChunks(totalSize, chunkSize);
 			const rand = randomBytes(32).toString("hex");
 			const relPath = `${rand.slice(0, 2)}/${rand.slice(2, 4)}/${rand.slice(4)}`;
-			mkdirSync(join(storageRoot(), rand.slice(0, 2), rand.slice(2, 4)), {
-				recursive: true,
-			});
-			mkdirSync(partsDir(relPath), { recursive: true });
-			prepareAssembly(relPath);
+			try {
+				mkdirSync(join(storageRoot(), rand.slice(0, 2), rand.slice(2, 4)), {
+					recursive: true,
+				});
+				mkdirSync(partsDir(relPath), { recursive: true });
+				prepareAssembly(relPath);
+			} catch (err) {
+				if (isStorageIoError(err)) {
+					await state.storageAvailability.reportIoFailure(err);
+					throw new HttpError(503, "storage unavailable");
+				}
+				throw err;
+			}
 
 			const meta: DropboxChunkMeta = {
 				v: 1,
@@ -713,6 +723,11 @@ export function dropboxRouter(state: AppState): Router {
 	});
 
 	router.post("/dropbox/:token/upload/chunk", (req, res, next) => {
+		if (state.storageAvailability.isKnownUnavailable()) {
+			state.storageAvailability.triggerCooldownProbe();
+			res.status(503).json({ detail: "storage unavailable" });
+			return;
+		}
 		let meta: DropboxChunkMeta;
 		try {
 			({ meta } = openDropboxToken(
@@ -739,7 +754,16 @@ export function dropboxRouter(state: AppState): Router {
 			req,
 			res,
 			next,
-			{ parts, relPath: meta.rel, index, expected, chunkSize: meta.cs },
+			{
+				parts,
+				relPath: meta.rel,
+				index,
+				expected,
+				chunkSize: meta.cs,
+				onIoFailure: (err) => {
+					void state.storageAvailability.reportIoFailure(err);
+				},
+			},
 			() => res.json({ index, num_chunks: meta.n }),
 		);
 	});
@@ -877,6 +901,7 @@ export function dropboxRouter(state: AppState): Router {
 		let perm: PermissionRow;
 		let uploaderId_: string;
 		try {
+			await state.storageAvailability.ensureAvailableForWrite();
 			row = resolveDropbox(state, req.params.token);
 			await requireDropboxPassword(state, row, req);
 			uploaderId_ = uploaderId(state, req, res);
@@ -901,7 +926,15 @@ export function dropboxRouter(state: AppState): Router {
 		const rand = randomBytes(32).toString("hex");
 		const relPath = `${rand.slice(0, 2)}/${rand.slice(2, 4)}/${rand.slice(4)}`;
 		const basePath = join(storageRoot(), relPath);
-		mkdirSync(join(basePath, ".."), { recursive: true });
+		try {
+			mkdirSync(join(basePath, ".."), { recursive: true });
+		} catch (err) {
+			if (isStorageIoError(err)) {
+				await state.storageAvailability.reportIoFailure(err);
+			}
+			res.status(503).json({ detail: "storage unavailable" });
+			return;
+		}
 		const work = `${basePath}.dropbox.work`;
 
 		let originalFilename = "upload";
@@ -915,6 +948,16 @@ export function dropboxRouter(state: AppState): Router {
 		const bb = busboy({ headers: req.headers });
 		const out = createWriteStream(work);
 		let writeDone: Promise<void> | null = null;
+		out.on("error", (err) => {
+			if (handled) return;
+			handled = true;
+			if (isStorageIoError(err)) {
+				void state.storageAvailability.reportIoFailure(err);
+			}
+			if (!res.headersSent) {
+				res.status(503).json({ detail: "storage unavailable" });
+			}
+		});
 
 		bb.on("field", (name, value) => {
 			if (name === "original_filename") originalFilename = value;

@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GLOBAL_SCOPE, userScope } from "../../server/src/cluster/halt.ts";
 import { runHealthCheck } from "../../server/src/health.ts";
+import { StorageAvailability } from "../../server/src/storage/availability.ts";
 import { type Harness, makeHarness } from "./harness.ts";
 
 let storageDir: string;
@@ -210,8 +211,8 @@ describe("GET /api/health", () => {
 });
 
 describe("runHealthCheck storage edge cases", () => {
-	test("reports error when storage directory is not writable", () => {
-		const res = runHealthCheck(h.state, {
+	test("reports error when storage directory is not writable", async () => {
+		const res = await runHealthCheck(h.state, {
 			storageRoot: () => storageDir,
 			statSync,
 			accessSync: () => {
@@ -227,8 +228,8 @@ describe("runHealthCheck storage edge cases", () => {
 		});
 	});
 
-	test("reports error when diskUsageBytes returns null", () => {
-		const res = runHealthCheck(h.state, {
+	test("reports error when diskUsageBytes returns null", async () => {
+		const res = await runHealthCheck(h.state, {
 			storageRoot: () => storageDir,
 			statSync,
 			accessSync: () => {},
@@ -242,8 +243,8 @@ describe("runHealthCheck storage edge cases", () => {
 		});
 	});
 
-	test("reports error when storage disk is full", () => {
-		const res = runHealthCheck(h.state, {
+	test("reports error when storage disk is full", async () => {
+		const res = await runHealthCheck(h.state, {
 			storageRoot: () => storageDir,
 			statSync,
 			accessSync: () => {},
@@ -257,8 +258,8 @@ describe("runHealthCheck storage edge cases", () => {
 		});
 	});
 
-	test("reports degraded 200 when storage disk space is low", () => {
-		const res = runHealthCheck(h.state, {
+	test("reports degraded 200 when storage disk space is low", async () => {
+		const res = await runHealthCheck(h.state, {
 			storageRoot: () => storageDir,
 			statSync,
 			accessSync: () => {},
@@ -273,5 +274,45 @@ describe("runHealthCheck storage edge cases", () => {
 			status: "degraded",
 			detail: "storage disk space low",
 		});
+	});
+
+	test("hung storage probe times out without hanging and coalesces concurrent requests", async () => {
+		const isolated = await makeHarness();
+		let statCalls = 0;
+		isolated.state.storageAvailability.dispose();
+		isolated.state.storageAvailability = new StorageAvailability({
+			storageRoot: () => storageDir,
+			stat: () => {
+				statCalls += 1;
+				return new Promise(() => {});
+			},
+			probeTimeoutMs: 40,
+			recoveryIntervalMs: 0,
+		});
+		try {
+			const started = performance.now();
+			const [r1, r2, r3] = await Promise.all([
+				isolated.request("/api/health"),
+				isolated.request("/api/health"),
+				isolated.request("/api/health"),
+			]);
+			const elapsed = performance.now() - started;
+			expect(elapsed).toBeLessThan(1000);
+			expect(statCalls).toBe(1);
+			for (const res of [r1, r2, r3]) {
+				expect(res.status).toBe(503);
+				const body = (await res.json()) as {
+					status: string;
+					checks: Record<string, { status: string; detail?: string }>;
+				};
+				expect(body.status).toBe("error");
+				expect(body.checks.storage).toEqual({
+					status: "error",
+					detail: "storage probe timed out",
+				});
+			}
+		} finally {
+			isolated.close();
+		}
 	});
 });

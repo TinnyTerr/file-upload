@@ -108,6 +108,7 @@ export async function makeHarness(
 			return fetch(`${base}${path}`, { ...rest, headers: h });
 		},
 		close() {
+			state.storageAvailability.dispose();
 			server.close();
 			db.close();
 		},

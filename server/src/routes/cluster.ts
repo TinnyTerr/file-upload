@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream } from "node:fs";
 import type { NextFunction, Request, Response } from "express";
 import { Router } from "express";
 import type { AppState } from "../appState.ts";
@@ -33,6 +33,7 @@ import { present } from "../present.ts";
 import { requireCsrf } from "../security/csrf.ts";
 import { diskUsageBytes, usedStorageBytes } from "../storage/accounting.ts";
 import { safeJoin, storageRoot } from "../storage/paths.ts";
+import { parseByteRange } from "../storage/streaming.ts";
 
 /** Mirrors app/routes/cluster.py -- both the session-authenticated
  * management surface (token reveal/rotate, node link/unlink, self/nodes) and
@@ -50,7 +51,7 @@ interface ContentBlobRow {
 }
 
 function selfStats(state: AppState) {
-	const usage = diskUsageBytes();
+	const usage = diskUsageBytes(state.storageAvailability);
 	const self = getSelfState(state.db);
 	return {
 		node_id: state.settings.nodeId,
@@ -459,53 +460,125 @@ export function clusterRouter(state: AppState): Router {
 	// exact bytes without transferring them. No response body (just the
 	// status code), so a large eviction pass never streams file content just
 	// to check durability.
-	router.head("/blobs/:storedSha256", clusterAuth, (req, res) => {
-		const transform =
-			typeof req.query.transform === "string" ? req.query.transform : null;
-		const blob = findLocalBlob(req.params.storedSha256, transform);
-		if (!blob) {
-			res.status(404).end();
-			return;
-		}
-		let path: string;
-		try {
-			path = safeJoin(storageRoot(), blob.storage_path);
-		} catch {
-			res.status(404).end();
-			return;
-		}
-		res.status(existsSync(path) ? 200 : 404).end();
-	});
+	router.head(
+		"/blobs/:storedSha256",
+		clusterAuth,
+		asyncHandler(async (req, res) => {
+			if (state.storageAvailability.isKnownUnavailable()) {
+				res.status(503).end();
+				return;
+			}
+			const transform =
+				typeof req.query.transform === "string" ? req.query.transform : null;
+			const blob = findLocalBlob(req.params.storedSha256, transform);
+			if (!blob) {
+				res.status(404).end();
+				return;
+			}
+			let path: string;
+			try {
+				path = safeJoin(storageRoot(), blob.storage_path);
+			} catch {
+				res.status(404).end();
+				return;
+			}
+			const stat = await state.storageAvailability.statPath(path);
+			if (!stat) {
+				res
+					.status(state.storageAvailability.isKnownUnavailable() ? 503 : 404)
+					.end();
+				return;
+			}
+			res.status(200).end();
+		}),
+	);
 
-	router.get("/blobs/:storedSha256", clusterAuth, (req, res) => {
-		const transform =
-			typeof req.query.transform === "string" ? req.query.transform : null;
-		const blob = findLocalBlob(req.params.storedSha256, transform);
-		if (!blob) {
-			res.status(404).json({ detail: "blob not found" });
-			return;
-		}
-		let path: string;
-		try {
-			path = safeJoin(storageRoot(), blob.storage_path);
-		} catch {
-			res.status(404).json({ detail: "blob not found" });
-			return;
-		}
-		if (!existsSync(path)) {
-			res.status(404).json({ detail: "blob bytes missing on this node" });
-			return;
-		}
-		const stat = statSync(path);
-		res.writeHead(200, {
-			"Content-Type": "application/octet-stream",
-			"Content-Length": String(stat.size),
-			"X-Blob-Transform": blob.transform_key,
-			"X-Blob-Stored-Sha256": blob.stored_sha256,
-			"X-Blob-Storage-Path": blob.storage_path,
-		});
-		createReadStream(path).pipe(res);
-	});
+	router.get(
+		"/blobs/:storedSha256",
+		clusterAuth,
+		asyncHandler(async (req, res) => {
+			if (state.storageAvailability.isKnownUnavailable()) {
+				res.status(503).json({ detail: "storage unavailable" });
+				return;
+			}
+			const transform =
+				typeof req.query.transform === "string" ? req.query.transform : null;
+			const blob = findLocalBlob(req.params.storedSha256, transform);
+			if (!blob) {
+				res.status(404).json({ detail: "blob not found" });
+				return;
+			}
+			let path: string;
+			try {
+				path = safeJoin(storageRoot(), blob.storage_path);
+			} catch {
+				res.status(404).json({ detail: "blob not found" });
+				return;
+			}
+			const stat = await state.storageAvailability.statPath(path);
+			if (!stat) {
+				if (state.storageAvailability.isKnownUnavailable()) {
+					res.status(503).json({ detail: "storage unavailable" });
+					return;
+				}
+				res.status(404).json({ detail: "blob bytes missing on this node" });
+				return;
+			}
+
+			const blobHeaders: Record<string, string> = {
+				"Content-Type": "application/octet-stream",
+				"Accept-Ranges": "bytes",
+				"X-Blob-Transform": blob.transform_key,
+				"X-Blob-Stored-Sha256": blob.stored_sha256,
+				"X-Blob-Storage-Path": blob.storage_path,
+			};
+
+			const rangeHeader = req.headers.range;
+			if (rangeHeader) {
+				const parsed = parseByteRange(rangeHeader, stat.size);
+				if (!parsed) {
+					res
+						.status(416)
+						.set({
+							"Accept-Ranges": "bytes",
+							"Content-Range": `bytes */${stat.size}`,
+						})
+						.end();
+					return;
+				}
+				const [start, end] = parsed;
+				res.writeHead(206, {
+					...blobHeaders,
+					"Content-Range": `bytes ${start}-${end}/${stat.size}`,
+					"Content-Length": String(end - start + 1),
+				});
+				const stream = createReadStream(path, {
+					start,
+					end,
+					highWaterMark: 256 * 1024,
+				});
+				stream.on("error", (err) => {
+					void state.storageAvailability.reportIoFailure(err);
+					res.destroy();
+				});
+				res.on("close", () => stream.destroy());
+				stream.pipe(res);
+				return;
+			}
+
+			res.writeHead(200, {
+				...blobHeaders,
+				"Content-Length": String(stat.size),
+			});
+			const stream = createReadStream(path, { highWaterMark: 256 * 1024 });
+			stream.on("error", (err) => {
+				void state.storageAvailability.reportIoFailure(err);
+				res.destroy();
+			});
+			res.on("close", () => stream.destroy());
+			stream.pipe(res);
+		}),
+	);
 
 	router.get("/digest", clusterAuth, (_req, res) => {
 		res.json(computeDigest(state));

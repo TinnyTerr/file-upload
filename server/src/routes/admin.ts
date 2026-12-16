@@ -82,7 +82,7 @@ function respondError(res: Response, err: unknown): void {
 
 // ── storage overview ───────────────────────────────────────────────────────
 
-function storageDetails(db: Db) {
+function storageDetails(db: Db, state?: AppState) {
 	const settings = ensureStorageSettings(db);
 	const used = usedStorageBytes(db);
 	const allocated = allocatedQuotaBytes(db);
@@ -203,7 +203,7 @@ function storageDetails(db: Db) {
 		)
 		.map((r) => ({ action: r.action, count: r.n }));
 
-	const disk = diskUsageBytes();
+	const disk = diskUsageBytes(state?.storageAvailability);
 	const diskOut = disk
 		? {
 				total_bytes: disk.total,
@@ -617,7 +617,7 @@ export function adminRouter(state: AppState): Router {
 	const { db, settings } = state;
 
 	router.get("/storage", requireMaster(state), (_req, res) => {
-		res.json(storageDetails(db));
+		res.json(storageDetails(db, state));
 	});
 
 	router.patch(

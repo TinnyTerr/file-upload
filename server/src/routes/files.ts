@@ -77,6 +77,7 @@ import {
 	enforceGlobalUploadCapacity,
 	usedStorageBytes,
 } from "../storage/accounting.ts";
+import { isStorageIoError } from "../storage/availability.ts";
 import {
 	attachBlob,
 	createHashers,
@@ -87,16 +88,18 @@ import {
 	unlinkQueued,
 } from "../storage/blobs.ts";
 import { compressIfWorthwhile, shouldCompress } from "../storage/compress.ts";
-import { safeJoin, storageRoot } from "../storage/paths.ts";
+import { storageRoot } from "../storage/paths.ts";
 import {
 	blobsEqual,
 	rewriteFileEncryption,
 	type TargetEncryption,
 } from "../storage/rekey.ts";
 import {
-	ensureBlobAvailable,
 	PlaintextUnavailable,
+	pipeAsyncChunks,
 	plaintextStream,
+	plaintextStreamFromSource,
+	resolveFileReadSource,
 } from "../storage/streaming.ts";
 import { deleteThumbnail } from "../storage/thumbnail.ts";
 import { memberSource, safeArcname, storedZipSize } from "../storage/zip.ts";
@@ -926,10 +929,11 @@ export function receiveChunkAt(
 		chunkSize: number;
 		/** Protocol 2: an explicit offset and length, overriding `index`/`chunkSize`. */
 		range?: { offset: number; length: number };
+		onIoFailure?: (err: unknown) => void;
 	},
 	onDone: () => void,
 ): void {
-	const { parts, relPath, index } = opts;
+	const { parts, relPath, index, onIoFailure } = opts;
 	const offset = opts.range ? opts.range.offset : index * opts.chunkSize;
 	const expected = opts.range ? opts.range.length : opts.expected;
 	const marker = join(
@@ -940,7 +944,17 @@ export function receiveChunkAt(
 	// A session that predates positional writes has no assembly file; so does
 	// one whose `.part` was swept. Recreating it beats 410ing an upload that is
 	// otherwise fine — a missing session is caught by the `.parts` check above.
-	if (!existsSync(assembly)) prepareAssembly(relPath);
+	try {
+		if (!existsSync(assembly)) prepareAssembly(relPath);
+	} catch (err) {
+		if (isStorageIoError(err)) {
+			onIoFailure?.(err);
+			res.status(503).json({ detail: "storage unavailable" });
+			return;
+		}
+		next(err);
+		return;
+	}
 
 	const out = createWriteStream(assembly, {
 		flags: "r+",
@@ -972,6 +986,13 @@ export function receiveChunkAt(
 	out.on("error", (err) => {
 		if (handled) return;
 		handled = true;
+		if (isStorageIoError(err)) {
+			onIoFailure?.(err);
+			if (!res.headersSent) {
+				res.status(503).json({ detail: "storage unavailable" });
+			}
+			return;
+		}
 		next(err);
 	});
 	req.on("data", (chunk: Buffer) => {
@@ -999,7 +1020,17 @@ export function receiveChunkAt(
 				res.status(400).json({ detail: "incomplete chunk" });
 				return;
 			}
-			writeFileSync(marker, "");
+			try {
+				writeFileSync(marker, "");
+			} catch (err) {
+				if (isStorageIoError(err)) {
+					onIoFailure?.(err);
+					res.status(503).json({ detail: "storage unavailable" });
+					return;
+				}
+				next(err);
+				return;
+			}
 			onDone();
 		});
 	});
@@ -1416,6 +1447,11 @@ export function filesRouter(state: AppState): Router {
 
 	router.post("/upload", getUploadUser(state), (req, res, next) => {
 		const user = present(req.currentUser);
+		if (state.storageAvailability.isKnownUnavailable()) {
+			state.storageAvailability.triggerCooldownProbe();
+			res.status(503).json({ detail: "storage unavailable" });
+			return;
+		}
 		if (state.haltRegistry.activeUntil(user.id) !== null) {
 			res.status(503).json({
 				detail:
@@ -1467,11 +1503,36 @@ export function filesRouter(state: AppState): Router {
 			const rand = randomBytes(32).toString("hex");
 			relPath = `${rand.slice(0, 2)}/${rand.slice(2, 4)}/${rand.slice(4)}`;
 			const basePath = join(storageRoot(), relPath);
-			mkdirSync(join(basePath, ".."), { recursive: true });
+			try {
+				mkdirSync(join(basePath, ".."), { recursive: true });
+			} catch (err) {
+				handled = true;
+				if (isStorageIoError(err)) {
+					void state.storageAvailability.reportIoFailure(err);
+				}
+				stream.resume();
+				if (!res.headersSent) {
+					res.status(503).json({ detail: "storage unavailable" });
+				}
+				return;
+			}
 			work = `${basePath}.work`;
 			const workPath = work;
 
 			const out = createWriteStream(workPath);
+			out.on("error", (err) => {
+				if (handled) return;
+				handled = true;
+				stream.resume();
+				if (isStorageIoError(err)) {
+					void state.storageAvailability.reportIoFailure(err);
+					if (!res.headersSent) {
+						res.status(503).json({ detail: "storage unavailable" });
+					}
+					return;
+				}
+				next(err);
+			});
 			stream.on("data", (chunk: Buffer) => {
 				stored += chunk.length;
 				out.write(chunk);
@@ -1572,89 +1633,102 @@ export function filesRouter(state: AppState): Router {
 	});
 
 	// ── chunked uploads ──────────────────────────────────────────────────
-	router.post("/upload/init", getUploadUser(state), (req, res) => {
-		try {
-			const user = present(req.currentUser);
-			checkUploadHalt(state, user.id);
-			const body = req.body ?? {};
-			const prepared = prepareUpload(state, user, {
-				encryptionMode: body.encryption_mode || "none",
-				compress: !!body.compress,
-				isPermanent: body.is_permanent !== false,
-				tempDays: body.temp_days ?? null,
-				randomizeFilename: !!body.randomize_filename,
-				directoryId: body.directory_id ?? null,
-				// As above: the chunked route also finalizes with
-				// `clientCiphertext: true`, so the two halves must agree.
-				clientCiphertext: true,
-			});
-			const hasLifecycleOptions =
-				!prepared.isPermanent ||
-				prepared.tempDays !== null ||
-				body.delete_if_idle_days != null ||
-				body.archive_after_idle_days != null ||
-				(body.auto_unarchive_on_download ?? true) !== true;
-			if (hasLifecycleOptions && !prepared.perm.can_manage_lifecycle) {
-				res.status(403).json({ detail: "lifecycle options not permitted" });
-				return;
+	router.post(
+		"/upload/init",
+		getUploadUser(state),
+		asyncHandler(async (req, res) => {
+			try {
+				await state.storageAvailability.ensureAvailableForWrite();
+				const user = present(req.currentUser);
+				checkUploadHalt(state, user.id);
+				const body = req.body ?? {};
+				const prepared = prepareUpload(state, user, {
+					encryptionMode: body.encryption_mode || "none",
+					compress: !!body.compress,
+					isPermanent: body.is_permanent !== false,
+					tempDays: body.temp_days ?? null,
+					randomizeFilename: !!body.randomize_filename,
+					directoryId: body.directory_id ?? null,
+					// As above: the chunked route also finalizes with
+					// `clientCiphertext: true`, so the two halves must agree.
+					clientCiphertext: true,
+				});
+				const hasLifecycleOptions =
+					!prepared.isPermanent ||
+					prepared.tempDays !== null ||
+					body.delete_if_idle_days != null ||
+					body.archive_after_idle_days != null ||
+					(body.auto_unarchive_on_download ?? true) !== true;
+				if (hasLifecycleOptions && !prepared.perm.can_manage_lifecycle) {
+					res.status(403).json({ detail: "lifecycle options not permitted" });
+					return;
+				}
+				const totalSize = Number(body.total_size ?? 0);
+				precheckDeclaredSize(state, user, prepared.perm, totalSize);
+
+				const v2 = Number(body.chunk_protocol) === CHUNK_PROTOCOL_V2;
+				const chunkSize = v2 ? CHUNK_INITIAL_SIZE : chunkUploadSize();
+				const n = numChunks(totalSize, chunkSize);
+				const rand = randomBytes(32).toString("hex");
+				const relPath = `${rand.slice(0, 2)}/${rand.slice(2, 4)}/${rand.slice(4)}`;
+				try {
+					mkdirSync(join(storageRoot(), rand.slice(0, 2), rand.slice(2, 4)), {
+						recursive: true,
+					});
+					mkdirSync(partsDir(relPath), { recursive: true });
+					prepareAssembly(relPath);
+				} catch (err) {
+					if (isStorageIoError(err)) {
+						await state.storageAvailability.reportIoFailure(err);
+						throw new HttpError(503, "storage unavailable");
+					}
+					throw err;
+				}
+
+				const meta: ChunkMeta = {
+					v: v2 ? CHUNK_PROTOCOL_V2 : 1,
+					uid: user.id,
+					rel: relPath,
+					total: totalSize,
+					cs: chunkSize,
+					n,
+					fn: String(body.original_filename ?? "upload"),
+					ct: body.content_type ?? null,
+					enc: prepared.encryptionMode,
+					cmp: prepared.compress,
+					perm: prepared.isPermanent,
+					td: prepared.tempDays,
+					did: body.delete_if_idle_days ?? null,
+					aaid: body.archive_after_idle_days ?? null,
+					auod: body.auto_unarchive_on_download ?? true,
+					rnd: prepared.randomizeFilename,
+					dir: prepared.directory ? prepared.directory.id : null,
+					mu: body.max_uses ?? null,
+					eis: body.expires_in_seconds ?? null,
+					exp: Math.floor(Date.now() / 1000) + CHUNK_SESSION_TTL,
+				};
+				log.info(
+					`chunked upload initialized user_id=${user.id} total_bytes=${totalSize} chunks=${n} chunk_size=${chunkSize} encryption=${prepared.encryptionMode} directory_id=${meta.dir}`,
+				);
+				res.json({
+					upload_id: sealChunkToken(state, meta),
+					chunk_size: chunkSize,
+					num_chunks: n,
+					total: totalSize,
+					...(v2
+						? {
+								protocol: CHUNK_PROTOCOL_V2,
+								chunk_min: CHUNK_MIN_SIZE,
+								chunk_max: CHUNK_MAX_SIZE,
+							}
+						: {}),
+					received: [],
+				});
+			} catch (err) {
+				respondError(res, err);
 			}
-			const totalSize = Number(body.total_size ?? 0);
-			precheckDeclaredSize(state, user, prepared.perm, totalSize);
-
-			const v2 = Number(body.chunk_protocol) === CHUNK_PROTOCOL_V2;
-			const chunkSize = v2 ? CHUNK_INITIAL_SIZE : chunkUploadSize();
-			const n = numChunks(totalSize, chunkSize);
-			const rand = randomBytes(32).toString("hex");
-			const relPath = `${rand.slice(0, 2)}/${rand.slice(2, 4)}/${rand.slice(4)}`;
-			mkdirSync(join(storageRoot(), rand.slice(0, 2), rand.slice(2, 4)), {
-				recursive: true,
-			});
-			mkdirSync(partsDir(relPath), { recursive: true });
-			prepareAssembly(relPath);
-
-			const meta: ChunkMeta = {
-				v: v2 ? CHUNK_PROTOCOL_V2 : 1,
-				uid: user.id,
-				rel: relPath,
-				total: totalSize,
-				cs: chunkSize,
-				n,
-				fn: String(body.original_filename ?? "upload"),
-				ct: body.content_type ?? null,
-				enc: prepared.encryptionMode,
-				cmp: prepared.compress,
-				perm: prepared.isPermanent,
-				td: prepared.tempDays,
-				did: body.delete_if_idle_days ?? null,
-				aaid: body.archive_after_idle_days ?? null,
-				auod: body.auto_unarchive_on_download ?? true,
-				rnd: prepared.randomizeFilename,
-				dir: prepared.directory ? prepared.directory.id : null,
-				mu: body.max_uses ?? null,
-				eis: body.expires_in_seconds ?? null,
-				exp: Math.floor(Date.now() / 1000) + CHUNK_SESSION_TTL,
-			};
-			log.info(
-				`chunked upload initialized user_id=${user.id} total_bytes=${totalSize} chunks=${n} chunk_size=${chunkSize} encryption=${prepared.encryptionMode} directory_id=${meta.dir}`,
-			);
-			res.json({
-				upload_id: sealChunkToken(state, meta),
-				chunk_size: chunkSize,
-				num_chunks: n,
-				total: totalSize,
-				...(v2
-					? {
-							protocol: CHUNK_PROTOCOL_V2,
-							chunk_min: CHUNK_MIN_SIZE,
-							chunk_max: CHUNK_MAX_SIZE,
-						}
-					: {}),
-				received: [],
-			});
-		} catch (err) {
-			respondError(res, err);
-		}
-	});
+		}),
+	);
 
 	router.get("/upload/status", getUploadUser(state), (req, res) => {
 		try {
@@ -1693,6 +1767,11 @@ export function filesRouter(state: AppState): Router {
 	});
 
 	router.post("/upload/chunk", getUploadUser(state), (req, res, next) => {
+		if (state.storageAvailability.isKnownUnavailable()) {
+			state.storageAvailability.triggerCooldownProbe();
+			res.status(503).json({ detail: "storage unavailable" });
+			return;
+		}
 		let meta: ChunkMeta;
 		try {
 			const user = present(req.currentUser);
@@ -1706,6 +1785,9 @@ export function filesRouter(state: AppState): Router {
 			res.status(410).json({ detail: "upload session gone" });
 			return;
 		}
+		const onIoFailure = (err: unknown) => {
+			void state.storageAvailability.reportIoFailure(err);
+		};
 		if (meta.v === CHUNK_PROTOCOL_V2) {
 			// Any length in [min, max] at any offset, provided it stays inside the
 			// file. Only the tail may be shorter than the minimum.
@@ -1734,6 +1816,7 @@ export function filesRouter(state: AppState): Router {
 					expected: length,
 					chunkSize: meta.cs,
 					range: { offset, length },
+					onIoFailure,
 				},
 				() => res.json({ offset, length }),
 			);
@@ -1749,7 +1832,14 @@ export function filesRouter(state: AppState): Router {
 			req,
 			res,
 			next,
-			{ parts, relPath: meta.rel, index, expected, chunkSize: meta.cs },
+			{
+				parts,
+				relPath: meta.rel,
+				index,
+				expected,
+				chunkSize: meta.cs,
+				onIoFailure,
+			},
 			() => res.json({ index, num_chunks: meta.n }),
 		);
 	});
@@ -1768,6 +1858,11 @@ export function filesRouter(state: AppState): Router {
 				// succeeded removed that directory, so a client polling for its
 				// result would otherwise be told its stored file's session was gone.
 				if (replayFinalize(res, relPath, "chunked upload")) return;
+				if (state.storageAvailability.isKnownUnavailable()) {
+					state.storageAvailability.triggerCooldownProbe();
+					res.status(503).json({ detail: "storage unavailable" });
+					return;
+				}
 				if (uploadLocks.has(relPath)) {
 					res.status(409).json({ detail: "upload busy, retry shortly" });
 					return;
@@ -2846,24 +2941,27 @@ export function filesRouter(state: AppState): Router {
 				res.status(403).json({ detail: "not your file" });
 				return;
 			}
-			let fullPath: string;
-			try {
-				fullPath = safeJoin(storageRoot(), fileObj.storage_path);
-			} catch {
-				res.status(500).json({ detail: "invalid storage path" });
-				return;
-			}
-			if (!existsSync(fullPath)) {
-				await ensureBlobAvailable(state, fileObj, fullPath);
-			}
-			if (!existsSync(fullPath)) {
-				res.status(500).json({ detail: "file missing from storage" });
+			const ac = new AbortController();
+			const onResClose = () => ac.abort();
+			res.once("close", onResClose);
+
+			const src = await resolveFileReadSource(state, fileObj, {
+				signal: ac.signal,
+			});
+			if (src.kind === "unavailable") {
+				res.off("close", onResClose);
+				res.status(src.status).json({ detail: src.detail });
 				return;
 			}
 			let source: AsyncGenerator<Buffer>;
 			try {
-				source = plaintextStream(state, fileObj, fullPath);
+				source =
+					src.kind === "disk"
+						? plaintextStream(state, fileObj, src.fullPath)
+						: plaintextStreamFromSource(state, fileObj, src.stream.chunks);
 			} catch (err) {
+				res.off("close", onResClose);
+				if (src.kind === "peer") src.stream.abort();
 				if (err instanceof PlaintextUnavailable) {
 					res.status(503).json({ detail: err.message });
 					return;
@@ -2877,16 +2975,18 @@ export function filesRouter(state: AppState): Router {
 				"Content-Length": String(fileObj.size_bytes),
 			});
 			try {
-				for await (const chunk of source) {
-					if (!res.write(chunk))
-						await new Promise((resolve) => res.once("drain", resolve));
-				}
-				res.end();
+				await pipeAsyncChunks(
+					res,
+					source,
+					src.kind === "peer" ? src.stream.abort : undefined,
+				);
 			} catch (err) {
 				log.error(
 					`owner content read failed file_id=${fileObj.id}: ${err instanceof Error ? err.message : String(err)}`,
 				);
 				res.destroy();
+			} finally {
+				res.off("close", onResClose);
 			}
 		}),
 	);

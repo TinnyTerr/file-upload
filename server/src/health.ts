@@ -51,7 +51,7 @@ function checkDatabase(state: AppState): HealthCheckResult {
 	}
 }
 
-function checkStorage(deps: Required<HealthDeps>): HealthCheckResult {
+function checkStorageWithDeps(deps: Required<HealthDeps>): HealthCheckResult {
 	const root = deps.storageRoot();
 	try {
 		const stat = deps.statSync(root);
@@ -127,20 +127,34 @@ function checkUploads(state: AppState): HealthCheckResult {
 
 /** Runs fast, read-only runtime checks for `/api/health` without leaking
  * host paths, raw error strings, disk sizes, or secrets. */
-export function runHealthCheck(
+export async function runHealthCheck(
 	state: AppState,
-	deps: HealthDeps = {},
-): { httpStatus: 200 | 503; body: HealthReport } {
-	const resolvedDeps: Required<HealthDeps> = {
-		storageRoot: deps.storageRoot ?? storageRoot,
-		statSync: deps.statSync ?? statSync,
-		accessSync: deps.accessSync ?? accessSync,
-		diskUsageBytes: deps.diskUsageBytes ?? diskUsageBytes,
-	};
+	deps?: HealthDeps,
+): Promise<{ httpStatus: 200 | 503; body: HealthReport }> {
+	let storage: HealthCheckResult;
+	if (
+		deps &&
+		(deps.storageRoot ||
+			deps.statSync ||
+			deps.accessSync ||
+			deps.diskUsageBytes)
+	) {
+		storage = checkStorageWithDeps({
+			storageRoot: deps.storageRoot ?? storageRoot,
+			statSync: deps.statSync ?? statSync,
+			accessSync: deps.accessSync ?? accessSync,
+			diskUsageBytes: deps.diskUsageBytes ?? diskUsageBytes,
+		});
+	} else {
+		const probe = await state.storageAvailability.probe({ force: true });
+		storage = probe.detail
+			? { status: probe.status, detail: probe.detail }
+			: { status: probe.status };
+	}
 
 	const checks = {
 		database: checkDatabase(state),
-		storage: checkStorage(resolvedDeps),
+		storage,
 		crypto: checkCrypto(state),
 		uploads: checkUploads(state),
 	};

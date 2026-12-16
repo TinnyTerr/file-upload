@@ -103,17 +103,30 @@ export async function openStream(
 	url: string,
 	token: string,
 	timeoutMs = 30_000,
+	opts: { range?: string; signal?: AbortSignal } = {},
 ): Promise<Response> {
 	const controller = new AbortController();
+	const onExternalAbort = () => controller.abort(opts.signal?.reason);
+	if (opts.signal) {
+		if (opts.signal.aborted) {
+			controller.abort(opts.signal.reason);
+		} else {
+			opts.signal.addEventListener("abort", onExternalAbort, { once: true });
+		}
+	}
 	const timer = setTimeout(() => controller.abort(), timeoutMs);
 	const end = traceOut("GET", url);
 	try {
+		const headers: Record<string, string> = {
+			Authorization: `Bearer ${token}`,
+		};
+		if (opts.range) headers.Range = opts.range;
 		const resp = await fetchLogged(
 			"cluster",
 			url,
 			{
 				method: "GET",
-				headers: { Authorization: `Bearer ${token}` },
+				headers,
 				signal: controller.signal,
 			},
 			{ note: "streaming" },
@@ -134,5 +147,6 @@ export async function openStream(
 		throw new ClusterHTTPError(0, reason);
 	} finally {
 		clearTimeout(timer);
+		opts.signal?.removeEventListener("abort", onExternalAbort);
 	}
 }

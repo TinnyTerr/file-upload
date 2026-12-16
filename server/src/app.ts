@@ -9,6 +9,7 @@ import type { AppState } from "./appState.ts";
 import { runHealthCheck } from "./health.ts";
 import { HttpError } from "./httpError.ts";
 import { getLogger } from "./logging.ts";
+import { asyncHandler } from "./middleware/asyncHandler.ts";
 import { httpsRedirect } from "./middleware/httpsRedirect.ts";
 import { requestLogging } from "./middleware/requestLogging.ts";
 import { securityHeaders } from "./middleware/securityHeaders.ts";
@@ -68,11 +69,14 @@ export function createApp(state: AppState): Express {
 	app.use("/api/auth", authRouter(state));
 	app.use(express.json({ limit: "8mb" }));
 
-	app.get("/api/health", (_req, res) => {
-		const { httpStatus, body } = runHealthCheck(state);
-		res.setHeader("Cache-Control", "no-store");
-		res.status(httpStatus).json(body);
-	});
+	app.get(
+		"/api/health",
+		asyncHandler(async (_req, res) => {
+			const { httpStatus, body } = await runHealthCheck(state);
+			res.setHeader("Cache-Control", "no-store");
+			res.status(httpStatus).json(body);
+		}),
+	);
 
 	// Every JSON/data-returning endpoint lives under /api/* so it can never
 	// collide with an SPA client-side route (e.g. /files, /admin, /cluster are

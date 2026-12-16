@@ -7,6 +7,7 @@ import {
 import type { Db } from "../db/types.ts";
 import { HttpError } from "../httpError.ts";
 import { present } from "../present.ts";
+import type { StorageAvailability } from "./availability.ts";
 import { storageRoot } from "./paths.ts";
 
 /** Mirrors app/storage/accounting.py (cluster peers excluded — cluster port
@@ -92,8 +93,17 @@ function diskUsage(): { total: number; free: number } | null {
 }
 
 /** Exported so lifecycle/admin code (e.g. the unarchive free-space guard) can
- * read both total and free bytes without duplicating the statfs call. */
-export function diskUsageBytes(): { total: number; free: number } | null {
+ * read both total and free bytes without duplicating the statfs call. When
+ * `availability` is provided and storage is known unavailable, returns `null`
+ * immediately without touching a potentially hung mount. */
+export function diskUsageBytes(
+	availability?: StorageAvailability,
+): { total: number; free: number } | null {
+	if (availability) {
+		if (availability.isKnownUnavailable()) return null;
+		const cached = availability.cachedDiskUsage();
+		if (cached) return cached;
+	}
 	return diskUsage();
 }
 

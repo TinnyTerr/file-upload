@@ -41,7 +41,7 @@ export interface SelfPayload {
 /** The identity + capacity + live election state this node advertises to
  * peers. */
 export function selfPayload(state: AppState): SelfPayload {
-	const usage = diskUsageBytes();
+	const usage = diskUsageBytes(state.storageAvailability);
 	const self = getSelfState(state.db);
 	return {
 		node_id: state.settings.nodeId,

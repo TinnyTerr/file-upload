@@ -1,16 +1,12 @@
-import { createReadStream, existsSync, statSync } from "node:fs";
-import { type Request, type Response, Router } from "express";
+import { type Request, Router } from "express";
 import type { AppState } from "../appState.ts";
 import { recordAudit } from "../audit.ts";
 import { touchBlobAccess } from "../cluster/cacheEviction.ts";
-import { getMasterKey } from "../config.ts";
-import { decryptStream } from "../crypto/aead.ts";
 import {
 	keyScopeOf,
 	resolveFileEncryption,
 } from "../crypto/effectiveEncryption.ts";
 import { sealKdfId } from "../crypto/passwordKey.ts";
-import { openBox } from "../crypto/secretbox.ts";
 import { type FileRow, nowIso, type UserRow } from "../db/rows.ts";
 import { recordLinkHit } from "../linkStats.ts";
 import { consumeUse, resolveActiveLink } from "../links.ts";
@@ -23,12 +19,15 @@ import { checkLinkAccess } from "../security/accessLock.ts";
 import { COOKIE_NAME } from "../security/sessions.ts";
 import { escapeHtml, sendSpa, siteMetaTags } from "../spa.ts";
 import { fileHashes } from "../storage/blobs.ts";
-import { decompressStream } from "../storage/compress.ts";
 import { safeJoin, storageRoot } from "../storage/paths.ts";
 import {
-	decompressFromDecrypted,
-	decryptFromDecompressed,
-	ensureBlobAvailable,
+	PlaintextUnavailable,
+	parseByteRange,
+	pipeAsyncChunks,
+	plaintextStream,
+	plaintextStreamFromSource,
+	resolveFileReadSource,
+	streamDiskFile,
 } from "../storage/streaming.ts";
 import { getOrCreateThumbnail, serveCachedJpeg } from "../storage/thumbnail.ts";
 import { triggerWebhooks } from "../webhooks.ts";
@@ -50,38 +49,6 @@ function contentDisposition(
 		.replace(/\\/g, "_");
 	const encoded = encodeURIComponent(cleaned);
 	return `${type}; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`;
-}
-
-function parseRange(header: string, fileSize: number): [number, number] | null {
-	const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
-	if (!m) return null;
-	const [, s, e] = m;
-	let start: number;
-	let end: number;
-	if (s) {
-		start = Number(s);
-		end = e ? Number(e) : fileSize - 1;
-		if (end >= fileSize) end = fileSize - 1;
-	} else if (e) {
-		const suffix = Number(e);
-		start = Math.max(0, fileSize - suffix);
-		end = fileSize - 1;
-	} else {
-		return null;
-	}
-	if (start > end || start >= fileSize) return null;
-	return [start, end];
-}
-
-function streamRange(
-	res: Response,
-	path: string,
-	start: number,
-	end: number,
-): void {
-	const stream = createReadStream(path, { start, end });
-	stream.on("error", () => res.destroy());
-	stream.pipe(res);
 }
 
 /**
@@ -364,132 +331,13 @@ export function publicRouter(state: AppState): Router {
 				});
 			}
 
-			let fullPath: string;
-			try {
-				fullPath = safeJoin(storageRoot(), f.storage_path);
-			} catch {
-				res.status(500).json({ detail: "invalid storage path" });
-				return;
-			}
-			if (!existsSync(fullPath)) {
-				// Cluster read-time failover: this node's copy is missing (e.g. a
-				// cache-mode node that never held it, or local disk loss) -- try
-				// pulling it from any active peer before giving up. No-op / cheap
-				// when unclustered (fetchBlobFromPeers iterates zero rows).
-				await ensureBlobAvailable(state, f, fullPath);
-			}
-			if (!existsSync(fullPath)) {
-				res.status(500).json({ detail: "file missing from storage" });
-				return;
-			}
-			touchBlobAccess(db, f.blob_id);
-
-			const baseHeaders: Record<string, string> = {
-				...BYTES_HEADERS,
-				"Content-Disposition": contentDisposition(f.original_filename),
-				...(servesRange ? { "Accept-Ranges": "bytes" } : {}),
-			};
-
-			if (needsDecrypt) {
-				if (!eff.keyBlob) {
-					res.status(500).json({ detail: "encryption key not stored" });
-					return;
-				}
-				let perFileKey: Buffer;
-				try {
-					perFileKey = openBox(
-						getMasterKey(state.settings),
-						Buffer.from(eff.keyBlob),
-					);
-				} catch {
-					res.status(500).json({ detail: "failed to recover encryption key" });
-					return;
-				}
-
-				if (needsDecompress) {
-					if (f.archived && !f.auto_unarchive_on_download) {
-						res
-							.status(503)
-							.json({ detail: "file is archived; contact admin to unarchive" });
-						return;
-					}
-					res.writeHead(200, {
-						...baseHeaders,
-						"Content-Type": f.content_type || "application/octet-stream",
-						"Content-Length": String(f.size_bytes),
-					});
-					// Compression order mirrors the two possible producers: upload-time
-					// compression wraps ENC(ZSTD(x)); the archive job produces ZSTD(ENC(x)).
-					const source =
-						f.archived && !f.compressed
-							? decryptFromDecompressed(fullPath, f.size_bytes, perFileKey)
-							: decompressFromDecrypted(fullPath, f.size_bytes, perFileKey);
-					try {
-						for await (const chunk of source) {
-							if (!res.write(chunk))
-								await new Promise((resolve) => res.once("drain", resolve));
-						}
-						res.end();
-					} catch (err) {
-						log.error(
-							`raw download decrypt/decompress failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
-						);
-						res.destroy();
-					}
-					return;
-				}
-
-				res.writeHead(200, {
-					...baseHeaders,
-					"Content-Type": f.content_type || "application/octet-stream",
-					"Content-Length": String(f.size_bytes),
-				});
-				try {
-					for await (const chunk of decryptStream(perFileKey, fullPath)) {
-						if (!res.write(chunk))
-							await new Promise((resolve) => res.once("drain", resolve));
-					}
-					res.end();
-				} catch (err) {
-					log.error(
-						`raw download decrypt failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
-					);
-					res.destroy();
-				}
-				return;
-			}
-
-			if (needsDecompress) {
-				if (f.archived && !f.auto_unarchive_on_download) {
-					res
-						.status(503)
-						.json({ detail: "file is archived; contact admin to unarchive" });
-					return;
-				}
-				res.writeHead(200, {
-					...baseHeaders,
-					"Content-Type": f.content_type,
-					"Content-Length": String(f.size_bytes),
-				});
-				try {
-					for await (const chunk of decompressStream(fullPath, f.size_bytes)) {
-						if (!res.write(chunk))
-							await new Promise((resolve) => res.once("drain", resolve));
-					}
-					res.end();
-				} catch (err) {
-					log.error(
-						`raw download decompress failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
-					);
-					res.destroy();
-				}
-				return;
-			}
-
+			// Validate Range up front against stored_size_bytes so peer failover
+			// only pulls the requested byte window when local storage is down.
 			const fileSize = f.stored_size_bytes;
+			let parsedRange: [number, number] | null = null;
 			if (rangeHeader) {
-				const parsed = parseRange(rangeHeader, fileSize);
-				if (!parsed) {
+				parsedRange = parseByteRange(rangeHeader, fileSize);
+				if (!parsedRange) {
 					res
 						.status(416)
 						.set({
@@ -500,14 +348,109 @@ export function publicRouter(state: AppState): Router {
 						.end();
 					return;
 				}
-				const [start, end] = parsed;
+			}
+
+			const ac = new AbortController();
+			const onResClose = () => ac.abort();
+			res.once("close", onResClose);
+
+			const src = await resolveFileReadSource(state, f, {
+				range: parsedRange
+					? { start: parsedRange[0], end: parsedRange[1] }
+					: undefined,
+				signal: ac.signal,
+			});
+			if (src.kind === "unavailable") {
+				res.off("close", onResClose);
+				res.status(src.status).json({ detail: src.detail });
+				return;
+			}
+			if (src.kind === "disk") {
+				touchBlobAccess(db, f.blob_id);
+			}
+
+			const baseHeaders: Record<string, string> = {
+				...BYTES_HEADERS,
+				"Content-Disposition": contentDisposition(f.original_filename),
+				...(servesRange ? { "Accept-Ranges": "bytes" } : {}),
+			};
+
+			if (needsDecrypt || needsDecompress) {
+				let source: AsyncGenerator<Buffer>;
+				try {
+					source =
+						src.kind === "disk"
+							? plaintextStream(state, f, src.fullPath)
+							: plaintextStreamFromSource(state, f, src.stream.chunks);
+				} catch (err) {
+					res.off("close", onResClose);
+					if (src.kind === "peer") src.stream.abort();
+					if (err instanceof PlaintextUnavailable) {
+						res.status(503).json({ detail: err.message });
+						return;
+					}
+					throw err;
+				}
+				res.writeHead(200, {
+					...baseHeaders,
+					"Content-Type": f.content_type || "application/octet-stream",
+					"Content-Length": String(f.size_bytes),
+				});
+				try {
+					await pipeAsyncChunks(
+						res,
+						source,
+						src.kind === "peer" ? src.stream.abort : undefined,
+					);
+				} catch (err) {
+					log.error(
+						`raw download stream failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
+					);
+					res.destroy();
+				} finally {
+					res.off("close", onResClose);
+				}
+				return;
+			}
+
+			res.off("close", onResClose);
+
+			if (src.kind === "peer") {
+				if (parsedRange) {
+					const [start, end] = parsedRange;
+					res.writeHead(206, {
+						...baseHeaders,
+						"Content-Type": f.content_type,
+						"Content-Range": `bytes ${start}-${end}/${fileSize}`,
+						"Content-Length": String(end - start + 1),
+					});
+				} else {
+					res.writeHead(200, {
+						...baseHeaders,
+						"Content-Type": f.content_type,
+						"Content-Length": String(fileSize),
+					});
+				}
+				try {
+					await pipeAsyncChunks(res, src.stream.chunks, src.stream.abort);
+				} catch (err) {
+					log.error(
+						`raw download peer stream failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
+					);
+					res.destroy();
+				}
+				return;
+			}
+
+			if (parsedRange) {
+				const [start, end] = parsedRange;
 				res.writeHead(206, {
 					...baseHeaders,
 					"Content-Type": f.content_type,
 					"Content-Range": `bytes ${start}-${end}/${fileSize}`,
 					"Content-Length": String(end - start + 1),
 				});
-				streamRange(res, fullPath, start, end);
+				streamDiskFile(state, res, src.fullPath, { start, end });
 				return;
 			}
 
@@ -516,10 +459,7 @@ export function publicRouter(state: AppState): Router {
 				"Content-Type": f.content_type,
 				"Content-Length": String(fileSize),
 			});
-			const rawStream = createReadStream(fullPath, { highWaterMark: CHUNK });
-			rawStream.on("error", () => res.destroy());
-			res.on("close", () => rawStream.destroy());
-			rawStream.pipe(res);
+			streamDiskFile(state, res, src.fullPath, { highWaterMark: CHUNK });
 		}),
 	);
 
@@ -581,53 +521,66 @@ export function publicRouter(state: AppState): Router {
 					return;
 				}
 			}
-			let fullPath: string;
-			try {
-				fullPath = safeJoin(storageRoot(), f.storage_path);
-			} catch {
-				res.status(500).json({ detail: "invalid storage path" });
+			const needsDecrypt = eff.mode === "server";
+			const needsDecompress = !!f.compressed;
+			const rangeHeader =
+				!needsDecrypt && !needsDecompress ? req.headers.range : undefined;
+			const declaredSize = f.stored_size_bytes;
+			let parsedRange: [number, number] | null = null;
+			if (rangeHeader) {
+				parsedRange = parseByteRange(rangeHeader, declaredSize);
+				if (!parsedRange) {
+					res
+						.status(416)
+						.set({
+							...BYTES_HEADERS,
+							"Accept-Ranges": "bytes",
+							"Content-Range": `bytes */${declaredSize}`,
+						})
+						.end();
+					return;
+				}
+			}
+
+			const ac = new AbortController();
+			const onResClose = () => ac.abort();
+			res.once("close", onResClose);
+
+			const src = await resolveFileReadSource(state, f, {
+				range: parsedRange
+					? { start: parsedRange[0], end: parsedRange[1] }
+					: undefined,
+				signal: ac.signal,
+			});
+			if (src.kind === "unavailable") {
+				res.off("close", onResClose);
+				res.status(src.status).json({ detail: src.detail });
 				return;
 			}
-			if (!existsSync(fullPath)) {
-				await ensureBlobAvailable(state, f, fullPath);
+			if (src.kind === "disk") {
+				touchBlobAccess(db, f.blob_id);
 			}
-			if (!existsSync(fullPath)) {
-				res.status(500).json({ detail: "file missing from storage" });
-				return;
-			}
-			touchBlobAccess(db, f.blob_id);
 
 			// Anything stored transformed has to be reproduced from byte zero, so
 			// it goes out 200-only with no Accept-Ranges -- the same rule the media
 			// library's `seekable` flag reports (storage/streaming.ts). Archived
 			// files were refused above, so the only compressed layering that can
 			// reach here is upload-time ENC(ZSTD(x)).
-			const needsDecrypt = eff.mode === "server";
-			const needsDecompress = !!f.compressed;
 			if (needsDecrypt || needsDecompress) {
-				let source: AsyncIterable<Uint8Array>;
-				if (needsDecrypt) {
-					if (!eff.keyBlob) {
-						res.status(500).json({ detail: "encryption key not stored" });
+				let source: AsyncGenerator<Buffer>;
+				try {
+					source =
+						src.kind === "disk"
+							? plaintextStream(state, f, src.fullPath)
+							: plaintextStreamFromSource(state, f, src.stream.chunks);
+				} catch (err) {
+					res.off("close", onResClose);
+					if (src.kind === "peer") src.stream.abort();
+					if (err instanceof PlaintextUnavailable) {
+						res.status(503).json({ detail: err.message });
 						return;
 					}
-					let perFileKey: Buffer;
-					try {
-						perFileKey = openBox(
-							getMasterKey(state.settings),
-							Buffer.from(eff.keyBlob),
-						);
-					} catch {
-						res
-							.status(500)
-							.json({ detail: "failed to recover encryption key" });
-						return;
-					}
-					source = needsDecompress
-						? decompressFromDecrypted(fullPath, f.size_bytes, perFileKey)
-						: decryptStream(perFileKey, fullPath);
-				} else {
-					source = decompressStream(fullPath, f.size_bytes);
+					throw err;
 				}
 				res.writeHead(200, {
 					...BYTES_HEADERS,
@@ -639,21 +592,25 @@ export function publicRouter(state: AppState): Router {
 					"Content-Length": String(f.size_bytes),
 				});
 				try {
-					for await (const chunk of source) {
-						if (!res.write(chunk))
-							await new Promise((resolve) => res.once("drain", resolve));
-					}
-					res.end();
+					await pipeAsyncChunks(
+						res,
+						source,
+						src.kind === "peer" ? src.stream.abort : undefined,
+					);
 				} catch (err) {
 					log.error(
-						`preview decrypt/decompress failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
+						`preview stream failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
 					);
 					res.destroy();
+				} finally {
+					res.off("close", onResClose);
 				}
 				return;
 			}
 
-			const fileSize = statSync(fullPath).size;
+			res.off("close", onResClose);
+
+			const fileSize = src.kind === "disk" ? src.size : declaredSize;
 			const headers: Record<string, string> = {
 				...BYTES_HEADERS,
 				"Accept-Ranges": "bytes",
@@ -664,28 +621,43 @@ export function publicRouter(state: AppState): Router {
 					"inline",
 				),
 			};
-			const rangeHeader = req.headers.range;
-			if (rangeHeader) {
-				const parsed = parseRange(rangeHeader, fileSize);
-				if (!parsed) {
-					res
-						.status(416)
-						.set({
-							...BYTES_HEADERS,
-							"Accept-Ranges": "bytes",
-							"Content-Range": `bytes */${fileSize}`,
-						})
-						.end();
-					return;
+
+			if (src.kind === "peer") {
+				if (parsedRange) {
+					const [start, end] = parsedRange;
+					res.writeHead(206, {
+						...headers,
+						"Content-Type": f.content_type,
+						"Content-Range": `bytes ${start}-${end}/${fileSize}`,
+						"Content-Length": String(end - start + 1),
+					});
+				} else {
+					res.writeHead(200, {
+						...headers,
+						"Content-Type": f.content_type,
+						"Content-Length": String(fileSize),
+					});
 				}
-				const [start, end] = parsed;
+				try {
+					await pipeAsyncChunks(res, src.stream.chunks, src.stream.abort);
+				} catch (err) {
+					log.error(
+						`preview peer stream failed file_id=${f.id}: ${err instanceof Error ? err.message : String(err)}`,
+					);
+					res.destroy();
+				}
+				return;
+			}
+
+			if (parsedRange) {
+				const [start, end] = parsedRange;
 				res.writeHead(206, {
 					...headers,
 					"Content-Type": f.content_type,
 					"Content-Range": `bytes ${start}-${end}/${fileSize}`,
 					"Content-Length": String(end - start + 1),
 				});
-				streamRange(res, fullPath, start, end);
+				streamDiskFile(state, res, src.fullPath, { start, end });
 				return;
 			}
 			res.writeHead(200, {
@@ -693,12 +665,7 @@ export function publicRouter(state: AppState): Router {
 				"Content-Type": f.content_type,
 				"Content-Length": String(fileSize),
 			});
-			const previewStream = createReadStream(fullPath, {
-				highWaterMark: CHUNK,
-			});
-			previewStream.on("error", () => res.destroy());
-			res.on("close", () => previewStream.destroy());
-			previewStream.pipe(res);
+			streamDiskFile(state, res, src.fullPath, { highWaterMark: CHUNK });
 		}),
 	);
 
@@ -745,7 +712,12 @@ export function publicRouter(state: AppState): Router {
 				res.status(500).json({ detail: "invalid storage path" });
 				return;
 			}
-			if (!existsSync(fullPath)) {
+			const stat = await state.storageAvailability.statPath(fullPath);
+			if (!stat) {
+				if (state.storageAvailability.isKnownUnavailable()) {
+					res.status(503).json({ detail: "storage unavailable" });
+					return;
+				}
 				res.status(500).json({ detail: "file missing from storage" });
 				return;
 			}
