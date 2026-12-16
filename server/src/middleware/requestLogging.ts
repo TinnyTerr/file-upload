@@ -9,6 +9,7 @@ const log = getLogger("app.request");
 const QUIET_PATHS = new Set([
 	"/favicon.ico",
 	"/health",
+	"/api/health",
 	"/robots.txt",
 	"/apple-touch-icon.png",
 	"/apple-touch-icon-precomposed.png",

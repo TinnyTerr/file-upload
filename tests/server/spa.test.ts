@@ -6,6 +6,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spaAvailable } from "../../server/src/spa.ts";
 import { type Harness, makeHarness } from "./harness.ts";
 
@@ -13,11 +16,21 @@ const HTML = { accept: "text/html,application/xhtml+xml" };
 const JSON_ONLY = { accept: "application/json" };
 
 let h: Harness;
+let storageDir: string;
+let prevStorageDir: string | undefined;
 
 beforeAll(async () => {
+	prevStorageDir = process.env.FILEUPLOAD_STORAGE;
+	storageDir = mkdtempSync(join(tmpdir(), "fu-spa-"));
+	process.env.FILEUPLOAD_STORAGE = storageDir;
 	h = await makeHarness();
 });
-afterAll(() => h.close());
+afterAll(() => {
+	h.close();
+	if (prevStorageDir === undefined) delete process.env.FILEUPLOAD_STORAGE;
+	else process.env.FILEUPLOAD_STORAGE = prevStorageDir;
+	rmSync(storageDir, { recursive: true, force: true });
+});
 
 describe("SPA serving", () => {
 	test("a client-side route gets HTML, not JSON", async () => {
@@ -60,6 +73,15 @@ describe("SPA serving", () => {
 	test("the health check still answers", async () => {
 		const res = await h.request("/api/health");
 		expect(res.status).toBe(200);
-		expect(await res.json()).toEqual({ status: "ok" });
+		expect(res.headers.get("cache-control")).toBe("no-store");
+		expect(await res.json()).toEqual({
+			status: "ok",
+			checks: {
+				database: { status: "ok" },
+				storage: { status: "ok" },
+				crypto: { status: "ok" },
+				uploads: { status: "ok" },
+			},
+		});
 	});
 });

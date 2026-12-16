@@ -6,6 +6,7 @@ import express, {
 	type Response,
 } from "express";
 import type { AppState } from "./appState.ts";
+import { runHealthCheck } from "./health.ts";
 import { HttpError } from "./httpError.ts";
 import { getLogger } from "./logging.ts";
 import { httpsRedirect } from "./middleware/httpsRedirect.ts";
@@ -68,7 +69,9 @@ export function createApp(state: AppState): Express {
 	app.use(express.json({ limit: "8mb" }));
 
 	app.get("/api/health", (_req, res) => {
-		res.json({ status: "ok" });
+		const { httpStatus, body } = runHealthCheck(state);
+		res.setHeader("Cache-Control", "no-store");
+		res.status(httpStatus).json(body);
 	});
 
 	// Every JSON/data-returning endpoint lives under /api/* so it can never

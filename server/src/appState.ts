@@ -25,6 +25,7 @@ export interface AppState {
 	eventWriter: ClusterEventWriter;
 	haltRegistry: HaltRegistry;
 	watchRooms: WatchRoomManager;
+	shuttingDown: boolean;
 }
 
 export function createAppState(settings: Settings, db: Db): AppState {
@@ -52,6 +53,7 @@ export function createAppState(settings: Settings, db: Db): AppState {
 		eventWriter,
 		haltRegistry: new HaltRegistry(),
 		watchRooms: new WatchRoomManager(),
+		shuttingDown: false,
 	} as AppState;
 	state.betterAuth = createBetterAuth(state);
 	return state;

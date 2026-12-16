@@ -1,4 +1,5 @@
 import "./sentry.ts";
+import { mkdirSync } from "node:fs";
 import { createApp } from "./app.ts";
 import { createAppState } from "./appState.ts";
 import { ensureMaster } from "./bootstrap.ts";
@@ -10,6 +11,7 @@ import { createDb } from "./db/index.ts";
 import { startBackendWorkers } from "./jobs/scheduler.ts";
 import { getLogger } from "./logging.ts";
 import { migrateLegacyTotp } from "./security/legacyTotp.ts";
+import { storageRoot } from "./storage/paths.ts";
 import { setupWebSockets } from "./ws.ts";
 
 const log = getLogger("app.main");
@@ -63,6 +65,13 @@ void joinCluster(state).catch((err) => {
 });
 
 const app = createApp(state);
+try {
+	mkdirSync(storageRoot(), { recursive: true });
+} catch (err) {
+	log.error(
+		`failed to initialize storage directory: ${err instanceof Error ? err.message : String(err)}`,
+	);
+}
 const port = Number(configValue("PORT") || 8000);
 
 // The WebSocket Firehose (/ws/events, /admin/cluster/firehose) needs the
@@ -85,6 +94,7 @@ function handleError(reason: unknown) {
 	// rejection during teardown) -- only the first one tears down.
 	if (shuttingDown) return;
 	shuttingDown = true;
+	state.shuttingDown = true;
 	log.error(
 		`server killed: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`,
 	);
