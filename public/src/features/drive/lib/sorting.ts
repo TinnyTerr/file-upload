@@ -1,5 +1,7 @@
-import type { SortDir, SortKey } from "../hooks/useExplorerPrefs";
 import type { DriveItem } from "./items";
+
+export type SortKey = "name" | "date" | "size" | "type";
+export type SortDir = "asc" | "desc";
 
 /** `numeric` is what makes `file10` sort after `file9` instead of after `file1`,
  * which is the single most noticeable difference between a file manager that
