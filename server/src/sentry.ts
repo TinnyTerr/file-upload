@@ -76,7 +76,7 @@ export function scrubPath(url: string): string {
 /** Paths that would drown the quota in transactions nobody will read: the 1 s
  * cluster firehose poll, health probes, websockets and static assets. */
 const UNTRACED =
-	/^\/(assets\/|api\/health|api\/ws\/|api\/admin\/cluster\/(firehose|events)|api\/cluster\/(heartbeat|events))/;
+	/^\/(assets\/|__dev\/|api\/__dev\/|api\/health|api\/ws\/|api\/admin\/cluster\/(firehose|events)|api\/cluster\/(heartbeat|events))/;
 
 export function isTraced(path: string): boolean {
 	return !UNTRACED.test(path);

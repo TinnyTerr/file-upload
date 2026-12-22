@@ -21,14 +21,14 @@ Built with **Bun + Express** on the backend and **React + TypeScript** on the fr
 ## Quick start
 
 ```bash
-bun install            # installs both workspaces (client/, server/)
-bun run start           # builds client → public/, then runs server on :8000
+bun install            # installs dependencies
+bun run start          # builds client → dist/, then runs server on :8000
 ```
 
-### Dev mode (hot reload)
+### Dev mode (live reload)
 
 ```bash
-bun run dev             # Vite on :5173 (proxies API calls) + Express on :8000
+bun run dev            # Express on :8000 with Bun.build watch + SSE live reload
 ```
 
 Config lives in `./data/app.env` and is auto-generated on first run.

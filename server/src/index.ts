@@ -1,5 +1,6 @@
 import "./sentry.ts";
 import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { createApp } from "./app.ts";
 import { createAppState } from "./appState.ts";
 import { ensureMaster } from "./bootstrap.ts";
@@ -8,9 +9,14 @@ import { ClusterFirehoseConsumer } from "./cluster/firehoseClient.ts";
 import { joinCluster } from "./cluster/membership.ts";
 import { configValue, environmentKeys, loadSettings } from "./config.ts";
 import { createDb } from "./db/index.ts";
+import {
+	type DevLiveReloadController,
+	startDevLiveReload,
+} from "./devReload.ts";
 import { startBackendWorkers } from "./jobs/scheduler.ts";
 import { getLogger } from "./logging.ts";
 import { migrateLegacyTotp } from "./security/legacyTotp.ts";
+import { setDevReloadScript } from "./spa.ts";
 import { storageRoot } from "./storage/paths.ts";
 import { setupWebSockets } from "./ws.ts";
 
@@ -64,7 +70,16 @@ void joinCluster(state).catch((err) => {
 	);
 });
 
-const app = createApp(state);
+let devReload: DevLiveReloadController | undefined;
+if (process.env.FILEUPLOAD_DEV_WATCH === "1") {
+	const repoRoot = join(import.meta.dir, "..", "..");
+	devReload = await startDevLiveReload({
+		watchDirs: [join(repoRoot, "public"), join(repoRoot, "docs")],
+	});
+	setDevReloadScript(devReload.scriptPath);
+}
+
+const app = createApp(state, { devReload });
 try {
 	mkdirSync(storageRoot(), { recursive: true });
 } catch (err) {
@@ -99,6 +114,7 @@ function handleError(reason: unknown) {
 		`server killed: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`,
 	);
 	firehoseConsumer.stop();
+	devReload?.dispose();
 	state.eventWriter.stop();
 	state.watchRooms.dispose();
 	state.storageAvailability.dispose();

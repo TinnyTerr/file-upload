@@ -10,6 +10,8 @@ const QUIET_PATHS = new Set([
 	"/favicon.ico",
 	"/health",
 	"/api/health",
+	"/api/__dev/reload",
+	"/__dev/live-reload.js",
 	"/robots.txt",
 	"/apple-touch-icon.png",
 	"/apple-touch-icon-precomposed.png",

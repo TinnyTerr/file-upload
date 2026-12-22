@@ -23,6 +23,22 @@ const ASSETS_DIR = join(SPA_DIR, "assets");
 const log = getLogger("app.spa");
 
 let cached: { mtimeMs: number; size: number; html: string } | null = null;
+let devReloadScriptPath: string | null = null;
+
+/** Enables/disables `<script defer src="...">` injection for dev live reload. */
+export function setDevReloadScript(scriptPath: string | null): void {
+	devReloadScriptPath = scriptPath;
+}
+
+function injectShellAdditions(html: string, meta: string): string {
+	let out = html;
+	if (meta) out = out.replace("</head>", `${meta}\n</head>`);
+	if (devReloadScriptPath) {
+		const tag = `<script defer src="${escapeHtml(devReloadScriptPath)}"></script>`;
+		out = out.replace("</body>", `${tag}\n</body>`);
+	}
+	return out;
+}
 
 /** The built shell, or null when the client hasn't been built. */
 function shell(): string | null {
@@ -75,8 +91,7 @@ export function escapeHtml(s: string): string {
 export function renderSpa(meta = ""): string {
 	const html = shell();
 	if (html === null) return renderErrorPage(NOT_BUILT);
-	if (meta) return html.replace("</head>", `${meta}\n</head>`);
-	return html;
+	return injectShellAdditions(html, meta);
 }
 
 /**
@@ -99,7 +114,7 @@ export function sendSpa(res: Response, meta = ""): void {
 		"Content-Type": "text/html; charset=utf-8",
 		"Cache-Control": "no-cache",
 	});
-	const body = meta ? html.replace("</head>", `${meta}\n</head>`) : html;
+	const body = injectShellAdditions(html, meta);
 	res.vary("Accept-Encoding");
 	if (/\bgzip\b/.test(String(res.req?.headers["accept-encoding"] ?? ""))) {
 		res.set("Content-Encoding", "gzip");

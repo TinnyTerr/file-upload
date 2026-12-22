@@ -9,7 +9,15 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spaAvailable } from "../../server/src/spa.ts";
+import {
+	DEV_RELOAD_ENDPOINT,
+	DEV_RELOAD_SCRIPT_PATH,
+} from "../../server/src/devReload.ts";
+import {
+	renderSpa,
+	setDevReloadScript,
+	spaAvailable,
+} from "../../server/src/spa.ts";
 import { type Harness, makeHarness } from "./harness.ts";
 
 const HTML = { accept: "text/html,application/xhtml+xml" };
@@ -83,5 +91,20 @@ describe("SPA serving", () => {
 				uploads: { status: "ok" },
 			},
 		});
+	});
+
+	test("dev live-reload script tag is injected only when enabled", () => {
+		if (!spaAvailable()) return;
+		try {
+			expect(renderSpa()).not.toContain(DEV_RELOAD_SCRIPT_PATH);
+			setDevReloadScript(DEV_RELOAD_SCRIPT_PATH);
+			const html = renderSpa();
+			expect(html).toContain(
+				`<script defer src="${DEV_RELOAD_SCRIPT_PATH}"></script>`,
+			);
+			expect(DEV_RELOAD_ENDPOINT).toBe("/api/__dev/reload");
+		} finally {
+			setDevReloadScript(null);
+		}
 	});
 });

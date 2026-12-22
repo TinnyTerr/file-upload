@@ -6,6 +6,7 @@ import express, {
 	type Response,
 } from "express";
 import type { AppState } from "./appState.ts";
+import type { DevLiveReloadController } from "./devReload.ts";
 import { runHealthCheck } from "./health.ts";
 import { HttpError } from "./httpError.ts";
 import { getLogger } from "./logging.ts";
@@ -44,9 +45,16 @@ import { webhooksRouter } from "./routes/webhooks.ts";
 import { mountSpa, SERVER_ERROR_PAGE, sendErrorPage } from "./spa.ts";
 import { BUILD_VERSION } from "./version.ts";
 
+export interface CreateAppOptions {
+	devReload?: DevLiveReloadController;
+}
+
 /** Mirrors app/main.py::create_app -- same middleware order, health check,
  * and same-origin static+SPA serving (no CORS, matching the FastAPI app). */
-export function createApp(state: AppState): Express {
+export function createApp(
+	state: AppState,
+	opts: CreateAppOptions = {},
+): Express {
 	const secure = state.settings.appEnv !== "dev";
 	const app = express();
 
@@ -113,6 +121,9 @@ export function createApp(state: AppState): Express {
 	app.use("/api/admin/cluster", adminClusterRouter(state));
 	app.use("/api", publicRouter(state));
 	app.use("/api", publicDirectoriesRouter(state));
+	if (opts.devReload) {
+		opts.devReload.mount(app);
+	}
 	// Unprefixed: these are the actual browser-facing share URLs, and must be
 	// reachable at /file/:slug and /d/:slug directly (not /api/...) so a
 	// link-preview crawler's request gets the meta-tag-injected shell instead

@@ -4,7 +4,7 @@
 	"version": "0.16.0",
 	"type": "module",
 	"scripts": {
-		"dev": "export FILEUPLOAD_CONFIG=$PWD/data/app.env; bun --watch server/src/index.ts",
+		"dev": "export FILEUPLOAD_CONFIG=$PWD/data/app.env FILEUPLOAD_DEV_WATCH=1; bun --watch server/src/index.ts",
 		"build": "rm -rf dist && bun run build.ts && ./scripts/tag-build.sh",
 		"start": "bun run build && bun server/src/index.ts",
 		"typecheck": "tsc -p public/tsconfig.json --noEmit && tsc -p server/tsconfig.json --noEmit",

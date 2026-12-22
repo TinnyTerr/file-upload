@@ -7,29 +7,37 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+	copyFileSync,
 	existsSync,
 	readdirSync,
 	readFileSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import tailwind from "bun-plugin-tailwind";
 
-const ENTRYPOINT = "public/index.html";
-const OUT_DIR = process.env.OUT_DIR ?? "dist";
+const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
+export const ENTRYPOINT = join(REPO_ROOT, "public/index.html");
+export const OUT_DIR = process.env.OUT_DIR
+	? resolve(process.env.OUT_DIR)
+	: join(REPO_ROOT, "dist");
 
 const env = (key: string): string | undefined => process.env[key] || undefined;
 
 function sentryRelease(): string {
-	const pkg = JSON.parse(readFileSync("package.json", "utf-8")) as {
+	const pkg = JSON.parse(
+		readFileSync(join(REPO_ROOT, "package.json"), "utf-8"),
+	) as {
 		version: string;
 	};
 	let sha = process.env.BUILD_SHA?.trim().slice(0, 12) ?? "";
 	if (!sha) {
 		try {
 			sha = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+				cwd: REPO_ROOT,
 				stdio: ["ignore", "pipe", "ignore"],
 			})
 				.toString()
@@ -51,13 +59,27 @@ const uploadSourcemaps = Boolean(
 	env("SENTRY_AUTH_TOKEN") && env("SENTRY_ORG") && env("SENTRY_PROJECT_WEB"),
 );
 
-async function buildFrontend() {
-	console.log(`\n\x1b[36m▸ Bun.build (${ENTRYPOINT} → ${OUT_DIR})\x1b[0m`);
+export interface BuildFrontendOptions {
+	/** Dev mode disables minification and enables inline sourcemaps for fast rebuilds + readable stack traces. */
+	dev?: boolean;
+	/** Suppress the banner log line on watch rebuilds. */
+	quiet?: boolean;
+}
+
+export async function buildFrontend(
+	opts: BuildFrontendOptions = {},
+): Promise<void> {
+	const dev = Boolean(opts.dev);
+	if (!opts.quiet) {
+		console.log(
+			`\n\x1b[36m▸ Bun.build (${ENTRYPOINT} → ${OUT_DIR}${dev ? ", dev" : ""})\x1b[0m`,
+		);
+	}
 	const result = await Bun.build({
 		entrypoints: [ENTRYPOINT],
 		outdir: OUT_DIR,
 		publicPath: "/",
-		minify: true,
+		minify: !dev,
 		splitting: true,
 		plugins: [
 			tailwind,
@@ -75,7 +97,7 @@ async function buildFrontend() {
 				},
 			},
 		],
-		sourcemap: uploadSourcemaps ? "external" : "none",
+		sourcemap: dev ? "linked" : uploadSourcemaps ? "external" : "none",
 		naming: {
 			entry: "[name].[ext]",
 			chunk: "assets/[name]-[hash].[ext]",
@@ -91,7 +113,11 @@ async function buildFrontend() {
 	});
 
 	if (!result.success) {
+		const messages = result.logs.map((l) => String(l));
 		for (const log of result.logs) console.error(log);
+		if (dev) {
+			throw new Error(messages.join("\n") || "Bun.build failed");
+		}
 		process.exit(1);
 	}
 }
@@ -204,9 +230,15 @@ function precompress() {
 	}
 }
 
-await buildFrontend();
-uploadSentrySourcemaps();
-deleteSourcemaps(OUT_DIR);
-precompress();
+if (import.meta.main) {
+	await buildFrontend();
+	const swSrc = join(REPO_ROOT, "public/sw.js");
+	if (existsSync(swSrc)) {
+		copyFileSync(swSrc, join(OUT_DIR, "sw.js"));
+	}
+	uploadSentrySourcemaps();
+	deleteSourcemaps(OUT_DIR);
+	precompress();
 
-console.log(`\n\x1b[32m✓ Build complete → ${OUT_DIR}\x1b[0m`);
+	console.log(`\n\x1b[32m✓ Build complete → ${OUT_DIR}\x1b[0m`);
+}
