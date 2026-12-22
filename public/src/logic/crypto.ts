@@ -2,17 +2,17 @@ export {
 	createFolderKeyCheckBlob,
 	createFolderKeyMaterial,
 	verifyFolderKey,
-} from "../public/src/features/directories/lib/folderKey";
+} from "../features/directories/lib/folderKey.ts";
 export {
 	deriveSealKey,
 	isSupportedSealKdf,
-} from "../public/src/features/files/lib/sealKey";
+} from "../features/files/lib/sealKey.ts";
 export {
 	base64UrlToBytes,
 	bytesToBase64Url,
 	randomKey,
-} from "../public/src/lib/base64url";
-export { decryptBlob, encryptBlob } from "../public/src/workers/aeadClient";
+} from "../lib/base64url.ts";
+export { decryptBlob, encryptBlob } from "../workers/aeadClient.ts";
 export {
 	decryptBytes,
 	decryptChunk,
@@ -21,4 +21,4 @@ export {
 	FUPL,
 	importKey,
 	parseHeader,
-} from "../public/src/workers/fuplCore";
+} from "../workers/fuplCore.ts";

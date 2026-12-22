@@ -1,7 +1,7 @@
-export { clusterService } from "../public/src/features/cluster/services/clusterService";
-export type * from "../public/src/features/cluster/types";
+export { clusterService } from "../features/cluster/services/clusterService.ts";
+export type * from "../features/cluster/types.ts";
 
-import { clusterService } from "../public/src/features/cluster/services/clusterService";
+import { clusterService } from "../features/cluster/services/clusterService.ts";
 
 export const getClusterSelf = () => clusterService.self();
 export const listClusterNodes = () => clusterService.listNodes();

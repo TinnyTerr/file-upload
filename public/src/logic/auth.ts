@@ -1,4 +1,4 @@
-import { authService } from "../public/src/features/auth/services/authService";
+import { authService } from "../features/auth/services/authService.ts";
 
 export {
 	hasPermission,
@@ -6,7 +6,7 @@ export {
 	PERMISSION_META,
 	type PermissionFlag,
 	type PermissionMeta,
-} from "../public/src/config/permissions";
+} from "../config/permissions.ts";
 export {
 	authService,
 	isMfaRequired,
@@ -14,8 +14,8 @@ export {
 	type MfaRequiredResponse,
 	type SessionResponse,
 	type VerifiedInvite,
-} from "../public/src/features/auth/services/authService";
-export { authClient } from "../public/src/lib/authClient";
+} from "../features/auth/services/authService.ts";
+export { authClient } from "../lib/authClient.ts";
 
 export const getAuthConfig = () => authService.config();
 export const verifyInvite = (code: string) => authService.verifyInvite(code);

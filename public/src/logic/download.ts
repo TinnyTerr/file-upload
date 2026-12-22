@@ -5,7 +5,7 @@ export {
 	rawPath,
 	thumbnailPath,
 	type UploaderInfo,
-} from "../public/src/features/download/services/publicService";
+} from "../features/download/services/publicService.ts";
 export {
 	dirZipPath,
 	type PublicDirCrumb,
@@ -13,10 +13,10 @@ export {
 	type PublicDirMember,
 	type PublicDirNode,
 	publicDirService,
-} from "../public/src/features/folder-view/services/publicDirService";
+} from "../features/folder-view/services/publicDirService.ts";
 
-import { publicService } from "../public/src/features/download/services/publicService";
-import { publicDirService } from "../public/src/features/folder-view/services/publicDirService";
+import { publicService } from "../features/download/services/publicService.ts";
+import { publicDirService } from "../features/folder-view/services/publicDirService.ts";
 
 export const getPublicFileInfo = (slug: string) => publicService.fileInfo(slug);
 export const fetchPublicFileChunked = (

@@ -8,9 +8,9 @@ export {
 	passwordFromHash,
 	receiveUrl,
 	withPassword,
-} from "../public/src/features/dropbox/services/dropboxService";
+} from "../features/dropbox/services/dropboxService.ts";
 
-import { dropboxService } from "../public/src/features/dropbox/services/dropboxService";
+import { dropboxService } from "../features/dropbox/services/dropboxService.ts";
 
 export const listDropboxes = () => dropboxService.list();
 export const createDropbox = (

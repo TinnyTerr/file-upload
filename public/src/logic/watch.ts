@@ -1,11 +1,11 @@
 export {
 	type CreateRoomResponse,
 	watchService,
-} from "../public/src/features/watch/services/watchService";
-export type * from "../public/src/features/watch/types";
+} from "../features/watch/services/watchService.ts";
+export type * from "../features/watch/types.ts";
 
-import { watchService } from "../public/src/features/watch/services/watchService";
-import type { WatchControlMode } from "../public/src/features/watch/types";
+import { watchService } from "../features/watch/services/watchService.ts";
+import type { WatchControlMode } from "../features/watch/types.ts";
 
 export const getWatchCapabilities = () => watchService.capabilities();
 export const listWatchRooms = () => watchService.listRooms();

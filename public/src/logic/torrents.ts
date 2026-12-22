@@ -1,7 +1,7 @@
-export { torrentsService } from "../public/src/features/torrents/services/torrentsService";
-export type * from "../public/src/features/torrents/types";
+export { torrentsService } from "../features/torrents/services/torrentsService.ts";
+export type * from "../features/torrents/types.ts";
 
-import { torrentsService } from "../public/src/features/torrents/services/torrentsService";
+import { torrentsService } from "../features/torrents/services/torrentsService.ts";
 
 export const getTorrentConfig = () => torrentsService.config();
 export const listTorrents = () => torrentsService.list();

@@ -1,33 +1,33 @@
-import { driveService } from "../public/src/features/drive/services/driveService";
+import { driveService } from "../features/drive/services/driveService.ts";
 import {
 	type EncryptionChange,
 	encryptionService,
-} from "../public/src/features/drive/services/encryptionService";
-import type { DriveLocation } from "../public/src/features/drive/types";
+} from "../features/drive/services/encryptionService.ts";
+import type { DriveLocation } from "../features/drive/types.ts";
 
 export {
 	type DriveItem,
 	itemKey,
 	itemName,
 	itemsOf,
-} from "../public/src/features/drive/lib/items";
+} from "../features/drive/lib/items.ts";
 export {
 	type SortDir,
 	type SortKey,
 	sortItems,
-} from "../public/src/features/drive/lib/sorting";
-export { driveService } from "../public/src/features/drive/services/driveService";
+} from "../features/drive/lib/sorting.ts";
+export { driveService } from "../features/drive/services/driveService.ts";
 export {
 	type AccessSecretResult,
 	type EncryptionChange,
 	encryptionService,
 	type SealResult,
-} from "../public/src/features/drive/services/encryptionService";
+} from "../features/drive/services/encryptionService.ts";
 export type {
 	DriveChildren,
 	DriveLocation,
-} from "../public/src/features/drive/types";
-export { drivePath, parseLocation } from "../public/src/features/drive/types";
+} from "../features/drive/types.ts";
+export { drivePath, parseLocation } from "../features/drive/types.ts";
 
 export const getDriveChildren = (loc: DriveLocation) =>
 	driveService.children(loc);

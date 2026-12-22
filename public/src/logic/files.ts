@@ -1,20 +1,20 @@
-import { filesService } from "../public/src/features/files/services/filesService";
+import { filesService } from "../features/files/services/filesService.ts";
 
 export {
 	fileUrl,
 	folderUrl,
 	rawUrl,
 	shareUrl,
-} from "../public/src/features/files/lib/shareUrl";
+} from "../features/files/lib/shareUrl.ts";
 export {
 	performUpload,
 	type UploadOutcome,
 	type UploadPhase,
 	type UploadProgress,
-} from "../public/src/features/files/lib/uploadCore";
-export { filesService } from "../public/src/features/files/services/filesService";
-export type * from "../public/src/features/files/types";
-export { isKeyHeldByUser } from "../public/src/features/files/types";
+} from "../features/files/lib/uploadCore.ts";
+export { filesService } from "../features/files/services/filesService.ts";
+export type * from "../features/files/types.ts";
+export { isKeyHeldByUser } from "../features/files/types.ts";
 
 export const listFiles = () => filesService.list();
 export const getUsage = () => filesService.usage();

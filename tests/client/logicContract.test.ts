@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import * as logic from "../../logic";
+import * as logic from "../../public/src/logic";
 
 const LOGIC_DIR = resolve(import.meta.dir, "../../logic");
 

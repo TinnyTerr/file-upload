@@ -1,10 +1,10 @@
-export { dirService } from "../public/src/features/directories/services/dirService";
+export { dirService } from "../features/directories/services/dirService.ts";
 export type {
 	Directory,
 	DirectoryLink,
-} from "../public/src/features/directories/types";
+} from "../features/directories/types.ts";
 
-import { dirService } from "../public/src/features/directories/services/dirService";
+import { dirService } from "../features/directories/services/dirService.ts";
 
 export const listDirectories = () => dirService.list();
 export const createDirectory = (

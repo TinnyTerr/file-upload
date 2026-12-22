@@ -1,14 +1,14 @@
-import { accountService } from "../public/src/features/account/services/accountService";
-import { mfaService } from "../public/src/features/account/services/mfaService";
+import { accountService } from "../features/account/services/accountService.ts";
+import { mfaService } from "../features/account/services/mfaService.ts";
 
-export { accountService } from "../public/src/features/account/services/accountService";
+export { accountService } from "../features/account/services/accountService.ts";
 export {
 	type ConnectedAccount,
 	type MfaCredential,
 	type MfaOverview,
 	mfaService,
-} from "../public/src/features/account/services/mfaService";
-export type { CurrentUser } from "../public/src/features/account/types";
+} from "../features/account/services/mfaService.ts";
+export type { CurrentUser } from "../features/account/types.ts";
 
 export const getMe = () => accountService.me();
 export const changeCredentials = (

@@ -3,10 +3,10 @@ export {
 	mediaService,
 	posterUrl,
 	streamUrl,
-} from "../public/src/features/media/services/mediaService";
-export type * from "../public/src/features/media/types";
+} from "../features/media/services/mediaService.ts";
+export type * from "../features/media/types.ts";
 
-import { mediaService } from "../public/src/features/media/services/mediaService";
+import { mediaService } from "../features/media/services/mediaService.ts";
 
 export const getMediaLibrary = () => mediaService.library();
 export const getMediaCollection = (slug: string) =>

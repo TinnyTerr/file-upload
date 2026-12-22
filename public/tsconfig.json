@@ -23,5 +23,7 @@
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": ["src", "../logic"]
+	"include": ["src",
+		"./src/logic"
+    ]
 }

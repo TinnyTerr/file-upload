@@ -1,8 +1,8 @@
-export { adminService } from "../public/src/features/admin/services/adminService";
-export { connectionService } from "../public/src/features/admin/services/connectionService";
-export type * from "../public/src/features/admin/types";
+export { adminService } from "../features/admin/services/adminService.ts";
+export { connectionService } from "../features/admin/services/connectionService.ts";
+export type * from "../features/admin/types.ts";
 
-import { adminService } from "../public/src/features/admin/services/adminService";
+import { adminService } from "../features/admin/services/adminService.ts";
 
 export const getDiskStats = () => adminService.diskStats();
 export const getAdminStorage = () => adminService.storage();

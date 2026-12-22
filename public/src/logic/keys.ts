@@ -1,7 +1,7 @@
-export { keysService } from "../public/src/features/apikeys/services/keysService";
-export type * from "../public/src/features/apikeys/types";
+export { keysService } from "../features/apikeys/services/keysService.ts";
+export type * from "../features/apikeys/types.ts";
 
-import { keysService } from "../public/src/features/apikeys/services/keysService";
+import { keysService } from "../features/apikeys/services/keysService.ts";
 
 export const listApiKeys = () => keysService.list();
 export const createApiKey = () => keysService.create();

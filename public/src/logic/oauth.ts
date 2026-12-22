@@ -1,13 +1,13 @@
 export {
 	type AuthorizeParams,
 	oauthService,
-} from "../public/src/features/oauth/services/oauthService";
-export type * from "../public/src/features/oauth/types";
+} from "../features/oauth/services/oauthService.ts";
+export type * from "../features/oauth/types.ts";
 
 import {
 	type AuthorizeParams,
 	oauthService,
-} from "../public/src/features/oauth/services/oauthService";
+} from "../features/oauth/services/oauthService.ts";
 
 export const listOAuthApps = () => oauthService.listApps();
 export const createOAuthApp = (
