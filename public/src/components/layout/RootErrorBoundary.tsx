@@ -1,9 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { captureException } from "../../lib/sentry";
+import { captureException } from "@/lib/sentry.ts";
 import { Button } from "../ui/button";
 import { ErrorPage } from "./ErrorPage";
 
-/** A dynamic `import()` that failed. After a deploy the shell is revalidated
+/** A dynamic `import()` that failed. After a deployment the shell is revalidated
  * (`Cache-Control: no-cache`) but an already-open tab still holds the *old*
  * chunk names, and those files are gone — so the first lazy route the user
  * opens throws. That is a stale tab, not a bug: the fix is a reload. */
@@ -42,7 +42,7 @@ export class RootErrorBoundary extends Component<
 
 	componentDidCatch(error: Error, info: ErrorInfo) {
 		console.error("unhandled render error", error, info.componentStack);
-		// A stale tab after a deploy is not a bug; don't page anyone for it.
+		// A stale tab after a deployment is not a bug; don't page anyone for it.
 		if (!isStaleChunk(error)) {
 			captureException(error, { componentStack: info.componentStack });
 		}

@@ -36,7 +36,7 @@ function Avatar({
 	user: { id: number; username: string; has_avatar?: boolean };
 	size?: number;
 }) {
-	const cls = `flex size-${size} shrink-0 items-center justify-center rounded-full overflow-hidden`;
+	const cls = `flex size-${size} shrink-0 items-center justify-center rounded-sm border border-border overflow-hidden`;
 	if (user.has_avatar) {
 		return (
 			<span className={cls}>
@@ -50,17 +50,14 @@ function Avatar({
 	}
 	return (
 		<span
-			className={cn(
-				cls,
-				"bg-brand-gradient text-xs font-semibold text-primary-foreground",
-			)}
+			className={cn(cls, "bg-secondary text-xs font-semibold text-foreground")}
 		>
 			{user.username.slice(0, 2).toUpperCase()}
 		</span>
 	);
 }
 
-export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
+export function UserMenu() {
 	const { user, logout } = useAuth();
 	const navigate = useNavigate();
 	const [settingsOpen, setSettingsOpen] = useState(false);
@@ -73,45 +70,32 @@ export function UserMenu({ collapsed = false }: { collapsed?: boolean }) {
 
 	if (!user) return null;
 
-	const trigger = collapsed ? (
-		<Button
-			variant="ghost"
-			size="icon"
-			className="w-full justify-center"
-			aria-label={`User menu for ${user.username}`}
-		>
-			<Avatar user={user} />
-		</Button>
-	) : (
-		<Button
-			variant="ghost"
-			size="sm"
-			className="min-w-0 flex-1 justify-start gap-2 px-2"
-			aria-label={`User menu for ${user.username}`}
-		>
-			<Avatar user={user} />
-			<span className="truncate text-sm font-medium" data-sentry-mask>
-				{user.username}
-			</span>
-		</Button>
-	);
-
 	return (
 		<>
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-				<DropdownMenuContent
-					align={collapsed ? "center" : "start"}
-					side="top"
-					className="w-56"
-					sideOffset={8}
-				>
-					<DropdownMenuLabel
-						className={cn(
-							"flex items-center justify-between gap-2 normal-case",
-							collapsed && "flex-col items-start gap-1",
-						)}
+				<DropdownMenuTrigger asChild>
+					<Button
+						variant="ghost"
+						size="sm"
+						className="h-8 gap-2 px-1.5"
+						aria-label={`User menu for ${user.username}`}
 					>
+						<Avatar user={user} />
+						<span
+							className="hidden max-w-[8rem] truncate text-xs font-medium sm:inline"
+							data-sentry-mask
+						>
+							{user.username}
+						</span>
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align="end"
+					side="bottom"
+					className="w-56"
+					sideOffset={6}
+				>
+					<DropdownMenuLabel className="flex items-center justify-between gap-2 normal-case">
 						<span className="flex items-center gap-2 text-sm font-medium text-foreground">
 							<UserIcon className="size-4" />{" "}
 							<span data-sentry-mask>{user.username}</span>
