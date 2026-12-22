@@ -3,17 +3,17 @@ import type * as React from "react";
 import { cn } from "../../lib/cn";
 
 const badgeVariants = cva(
-	"inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors [&_svg]:size-3",
+	"inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium transition-colors [&_svg]:size-3",
 	{
 		variants: {
 			variant: {
-				default: "border-transparent bg-primary/15 text-primary",
+				default: "border-border bg-primary text-primary-foreground",
 				secondary: "border-border bg-secondary text-secondary-foreground",
 				outline: "border-border text-foreground",
 				success: "border-transparent bg-success/15 text-success",
 				warning: "border-transparent bg-warning/15 text-warning",
 				destructive: "border-transparent bg-destructive/15 text-destructive",
-				accent: "border-transparent bg-accent/15 text-accent",
+				accent: "border-border bg-accent text-accent-foreground",
 			},
 		},
 		defaultVariants: { variant: "default" },

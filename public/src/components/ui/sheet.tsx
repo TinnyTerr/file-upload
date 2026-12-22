@@ -18,7 +18,7 @@ export const SheetContent = React.forwardRef<
 		<DialogPrimitive.Content
 			ref={ref}
 			className={cn(
-				"fixed z-50 flex h-full w-72 flex-col gap-4 border-border bg-popover/95 p-4 text-popover-foreground shadow-xl shadow-black/25 backdrop-blur-xl transition ease-in-out data-[state=open]:duration-300 data-[state=closed]:duration-200",
+				"fixed z-50 flex h-full w-80 max-w-[90vw] flex-col gap-4 border-border bg-popover/95 p-4 text-popover-foreground shadow-lg transition ease-in-out data-[state=open]:duration-200 data-[state=closed]:duration-150",
 				side === "left"
 					? "inset-y-0 left-0 border-r data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left"
 					: "inset-y-0 right-0 border-l data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
