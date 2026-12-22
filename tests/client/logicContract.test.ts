@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import * as logic from "../../public/src/logic";
 
-const LOGIC_DIR = resolve(import.meta.dir, "../../logic");
+const LOGIC_DIR = resolve(import.meta.dir, "../../public/src/logic");
 
 describe("logic/ contract", () => {
 	test("exposes all domain namespaces and API helpers", () => {

@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 
 const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
-export const ENTRYPOINT = join(REPO_ROOT, "logic/index.ts");
+export const ENTRYPOINT = join(REPO_ROOT, "public/index.html");
 export const OUT_DIR = process.env.OUT_DIR
 	? resolve(process.env.OUT_DIR)
 	: join(REPO_ROOT, "dist");

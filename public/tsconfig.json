@@ -11,6 +11,7 @@
 		"verbatimModuleSyntax": true,
 		"moduleDetection": "force",
 		"noEmit": true,
+		"jsx": "react-jsx",
 
 		"strict": true,
 		"noUnusedLocals": true,
@@ -23,7 +24,5 @@
 			"@/*": ["./src/*"]
 		}
 	},
-	"include": ["src",
-		"./src/logic"
-    ]
+	"include": ["src", "./src/logic"]
 }
