@@ -17,10 +17,9 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
-import tailwind from "bun-plugin-tailwind";
 
 const REPO_ROOT = dirname(fileURLToPath(import.meta.url));
-export const ENTRYPOINT = join(REPO_ROOT, "public/index.html");
+export const ENTRYPOINT = join(REPO_ROOT, "logic/index.ts");
 export const OUT_DIR = process.env.OUT_DIR
 	? resolve(process.env.OUT_DIR)
 	: join(REPO_ROOT, "dist");
@@ -81,22 +80,6 @@ export async function buildFrontend(
 		publicPath: "/",
 		minify: !dev,
 		splitting: true,
-		plugins: [
-			tailwind,
-			{
-				name: "bun-markdown",
-				setup(build) {
-					build.onLoad({ filter: /\.md$/ }, async (args) => {
-						const md = await Bun.file(args.path).text();
-						const html = Bun.markdown.html(md, { headings: { ids: true } });
-						return {
-							contents: `export default ${JSON.stringify(html)};`,
-							loader: "js",
-						};
-					});
-				},
-			},
-		],
 		sourcemap: dev ? "linked" : uploadSourcemaps ? "external" : "none",
 		naming: {
 			entry: "[name].[ext]",
