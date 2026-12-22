@@ -52,7 +52,6 @@ import { DetailsPane } from "./DetailsPane";
 import { DropOverlay } from "./DropOverlay";
 import { ExplorerShell } from "./ExplorerShell";
 import { FileList } from "./FileList";
-import { NavTree } from "./NavTree";
 import { StatusBar } from "./StatusBar";
 import { NewMenu, UploadMenu } from "./UploadMenu";
 
@@ -322,9 +321,7 @@ export function ExplorerPage() {
 			<DropContext.Provider value={dropValue}>
 				<div className="relative">
 					<ExplorerShell
-						navOpen={prefs.navOpen}
 						detailsOpen={prefs.detailsOpen}
-						onNavOpenChange={(navOpen) => update({ navOpen })}
 						onDetailsOpenChange={(detailsOpen) => update({ detailsOpen })}
 						addressBar={<AddressBar />}
 						commandBar={
@@ -356,7 +353,6 @@ export function ExplorerPage() {
 								}}
 							/>
 						}
-						nav={<NavTree />}
 						main={
 							<ContextMenu
 								menu={

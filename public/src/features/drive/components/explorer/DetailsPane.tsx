@@ -106,7 +106,7 @@ export function DetailsPane({
 	return (
 		<aside
 			aria-label="Details"
-			className="flex h-full flex-col overflow-y-auto border-l border-border bg-card"
+			className="flex h-full flex-col overflow-y-auto bg-popover"
 		>
 			{header}
 			{body()}
